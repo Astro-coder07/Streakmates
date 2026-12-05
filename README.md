@@ -1,5 +1,4 @@
 # Streakmates
-# Streakmates
 
 **Set goals with your group. Everyone sees who did the work.**
 
