@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050508">
+<title>Streakmates</title>
+<style>
+:root{--ink:#fff;--mute:rgba(255,255,255,.56);--glass:rgba(255,255,255,.08);--glass2:rgba(255,255,255,.15);--line:rgba(255,255,255,.12);--blue:#0A84FF;--bad:#FF7A6B;--ok:#7CE3C2;color-scheme:dark}
+@property --n{syntax:"<integer>";initial-value:0;inherits:false}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#050508;color:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Inter,system-ui,sans-serif}
+body{min-height:100vh;overflow-x:hidden}
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden}
+.bg i{position:absolute;border-radius:50%;filter:blur(90px);opacity:.5;animation:drift 24s ease-in-out infinite alternate}
+.bg i:nth-child(1){width:46vmax;height:46vmax;left:-12vmax;top:-12vmax;background:#b8642a}
+.bg i:nth-child(2){width:40vmax;height:40vmax;right:-14vmax;top:22vh;background:#1b6d84;animation-delay:-8s}
+.bg i:nth-child(3){width:44vmax;height:44vmax;left:8vw;bottom:-24vmax;background:#9b2f78;animation-delay:-15s}
+@keyframes drift{to{transform:translate(6vmax,-4vmax) scale(1.15)}}
+button{font:inherit;color:inherit;border:0;background:var(--glass2);border-radius:999px;padding:9px 16px;cursor:pointer;font-weight:600;transition:transform .15s,background .2s,opacity .2s}
+button:hover{background:rgba(255,255,255,.22)}
+button:active{transform:scale(.95)}
+button.pri{background:#fff;color:#000}
+button.pri:hover{background:#e9e9e9}
+button.sm{padding:6px 12px;font-size:12px}
+button.txt{background:none;padding:6px 4px;font-weight:500}
+button.txt:hover{background:none;opacity:.7}
+button:focus-visible,input:focus-visible,select:focus-visible,.goal:focus-visible{outline:2px solid #fff;outline-offset:2px}
+input,select{width:100%;font:inherit;color:inherit;background:var(--glass);border:1px solid transparent;border-radius:999px;padding:12px 16px;transition:border-color .2s,background .2s}
+input:focus,select:focus{outline:0;border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.12)}
+select option{color:#000}
+label{display:block;font-size:13px;color:var(--mute);margin:14px 0 6px 6px}
+h2{margin:0;font-size:20px}
+h3{margin:22px 6px 10px;font-size:15px;font-weight:600}
+.m{color:var(--mute);font-size:13px}
+.bad{color:var(--bad);font-weight:600}
+.err{color:var(--bad);margin:10px 6px 0;min-height:20px;font-size:13px}
+.empty{padding:16px;text-align:center;grid-column:1/-1}
+.dash{display:grid;gap:8px;align-items:start}
+.chat{max-width:900px;margin:0 auto}
+.wrap{max-width:1240px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) clamp(16px,3vw,40px) 48px}
+.glass{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(24px) saturate(140%);-webkit-backdrop-filter:blur(24px) saturate(140%);border-radius:28px;padding:18px}
+.auth{max-width:420px;margin:8vh auto;padding:0 16px}
+.auth h1{font-size:32px;font-weight:700;letter-spacing:-.02em;margin:0 0 4px}
+.hd{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:8px;margin-bottom:16px}
+.hd h1{margin:0;font-size:17px;font-weight:600;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hd h1 button{background:none;max-width:100%;padding:6px 10px;font-size:inherit;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.hd h1 button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hd h1 button:hover{background:var(--glass)}
+.ic{width:40px;height:40px;padding:0;display:grid;place-items:center}
+.code{font-weight:700;letter-spacing:.12em;font-size:12px;padding:9px 12px;background:var(--glass);border:1px solid var(--line)}
+.seg{position:relative;display:grid;grid-template-columns:repeat(var(--k,4),1fr);background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:3px;margin:16px 0 20px}
+.seg button{background:none;position:relative;z-index:1;padding:9px 0;font-size:13px;color:var(--mute);transition:color .3s}
+.seg button:hover{background:none}
+.seg button.on{background:#fff;color:#000}
+.seg.sl button.on{background:none}
+.seg.sl i{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/var(--k,4));border-radius:999px;background:#fff;transition:transform .4s cubic-bezier(.3,1.25,.5,1)}
+.hd+.seg{margin-top:0}
+.ring{position:relative;width:min(260px,68vw);aspect-ratio:1;margin:4px auto 24px}
+.ring svg.r{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:7;stroke-linecap:round}
+.ring .t{stroke:rgba(255,255,255,.14)}
+.ring .v{stroke:url(#rg);stroke-dasharray:var(--c);stroke-dashoffset:var(--o)}
+.mid{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center}
+.pct{font-size:54px;font-weight:700;letter-spacing:-.03em;line-height:1.05;counter-reset:n var(--n)}
+.pct::after{content:counter(n) "%"}
+.lbl{font-weight:600;font-size:16px}
+.anim .ring .v{animation:ringIn 1.3s cubic-bezier(.2,.8,.2,1)}
+.anim .pct{animation:cnt 1.3s cubic-bezier(.2,.8,.2,1)}
+@keyframes ringIn{from{stroke-dashoffset:var(--c)}}
+@keyframes cnt{from{--n:0}}
+.panel{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:10px;padding:12px;border-radius:36px;border:1px solid var(--line);background:radial-gradient(120% 90% at 8% 0%,rgba(196,112,40,.34),transparent 60%),radial-gradient(110% 100% at 100% 100%,rgba(176,40,124,.4),transparent 62%),rgba(255,255,255,.04)}
+.goal{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:10px 14px 10px 10px;border-radius:30px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08);transition:transform .15s,background .2s,box-shadow .2s}
+.goal>*{position:relative}
+.goal .fill{position:absolute;inset:0;width:var(--p);background:rgba(255,255,255,.2);transform-origin:left}
+.goal[data-act=sel]{cursor:pointer}
+.goal[data-act=sel]:hover{background:rgba(255,255,255,.12)}
+.goal[data-act=sel]:active{transform:scale(.985)}
+.goal .ico{width:38px;height:38px;display:grid;place-items:center;flex:none;border-radius:50%}
+.goal .ico.av{background:rgba(255,255,255,.14);font-weight:700}
+.goal .tx{flex:1;min-width:0}
+.goal .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.goal .sub{font-size:12px;color:var(--mute)}
+.goal .pc{font-size:13px;color:var(--mute);padding-left:6px}
+.goal.fin{background:linear-gradient(90deg,rgba(214,96,150,.62),rgba(128,64,152,.62))}
+.goal.fin .fill{display:none}
+.goal.fin .nm{text-decoration:line-through;opacity:.85}
+.goal.fin .pc{color:#fff}
+.goal.late{box-shadow:inset 0 0 0 1px rgba(255,122,107,.75)}
+.goal.idle{opacity:.7}
+.goal.sel{box-shadow:0 0 0 2px #fff}
+.goal.pun .nm{white-space:normal}
+.acts{display:flex;gap:6px}
+.acts button{width:34px;height:34px;padding:0;display:grid;place-items:center;font-size:13px;background:rgba(255,255,255,.16)}
+.anim .goal{animation:rise .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*60ms)}
+.anim .goal .fill{animation:grow .9s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*60ms + 150ms)}
+.animD .detail{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(16px) scale(.97)}}
+@keyframes grow{from{transform:scaleX(0)}}
+.add{display:flex;align-items:center;gap:14px;width:100%;margin-top:14px;padding:18px 22px;background:var(--glass);border:1px solid var(--line)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.btns{display:flex;gap:6px;flex-wrap:wrap}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
+.stat{background:var(--glass);border:1px solid var(--line);border-radius:20px;padding:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#msgs{height:clamp(320px,calc(100vh - 300px),720px);overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:2px}
+.b{max-width:80%;padding:9px 14px;border-radius:20px;background:var(--glass2);align-self:flex-start}
+.b.me{align-self:flex-end;background:#fff;color:#000}
+.b small{display:block;opacity:.6;font-size:11px}
+.send{display:flex;gap:8px;margin-top:12px}
+.scrim{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .3s}
+.scrim.open{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;max-width:560px;margin:0 auto;padding:20px 20px max(28px,env(safe-area-inset-bottom));max-height:88vh;overflow-y:auto;background:rgba(30,30,34,.97);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);border-radius:34px 34px 0 0;transform:translateY(105%);transition:transform .5s cubic-bezier(.2,.9,.25,1)}
+.sheet.open{transform:none}
+.sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;min-height:40px}
+.sh b{font-size:16px}
+.sh>span{width:40px}
+.sr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 0;border-top:1px solid var(--line)}
+.sr .out{color:var(--bad)}
+.sr .gsw{flex:1;min-width:0;text-align:left;background:none;padding:0;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sr .gsw:hover{background:none;opacity:.75}
+.sr .gsw.cur{font-weight:700}
+.tgl{width:51px;height:31px;padding:0;position:relative;background:rgba(255,255,255,.2);transition:background .25s}
+.tgl:hover{background:rgba(255,255,255,.2)}
+.tgl::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;transition:transform .3s cubic-bezier(.3,1.4,.5,1)}
+.tgl.on,.tgl.on:hover{background:var(--blue)}
+.tgl.on::after{transform:translateX(20px)}
+.icons{display:flex;justify-content:space-between;margin:8px 0 4px}
+.icons button{width:48px;height:48px;padding:0;display:grid;place-items:center;border-radius:50%;background:none;opacity:.5}
+.icons button.on{opacity:1;background:var(--glass2);transform:scale(1.1)}
+.warn{margin:16px;padding:14px;border-radius:20px;border:1px solid var(--bad);background:var(--glass)}
+@media(min-width:900px){.dash{grid-template-columns:minmax(300px,380px) 1fr;gap:36px}.dash>aside{position:sticky;top:20px}.dash .ring{width:min(340px,100%);margin-top:0}.pct{font-size:64px}.hd h1{font-size:20px}.seg.sl{max-width:560px;margin-left:auto;margin-right:auto}.b{max-width:60%}}
+@media(max-width:420px){.pct{font-size:46px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bg"><i></i><i></i><i></i></div>
+<div id="app"></div>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
+import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
+import {getFirestore,doc,getDoc,setDoc,addDoc,updateDoc,deleteDoc,collection,onSnapshot,query,where,or,orderBy,limit,arrayUnion,arrayRemove,serverTimestamp} from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+import {getAI,getGenerativeModel,GoogleAIBackend,Schema} from "https://www.gstatic.com/firebasejs/12.19.0/firebase-ai.js";
+
+/* ===== 1. PASTE YOUR FIREBASE CONFIG HERE ===== */
+const firebaseConfig={apiKey:"AIzaSyAH_yHxSebYHCpDGODIl2fmdbACo1czids",authDomain:"tracker-37e6e.firebaseapp.com",projectId:"tracker-37e6e",storageBucket:"tracker-37e6e.firebasestorage.app",messagingSenderId:"1004636414490",appId:"1:1004636414490:web:951c035da59a6f7ca2e7a3",measurementId:"G-64QFDHK5CD"};
+
+/* Third-party stat APIs (free, unofficial for LeetCode/CodeChef; may sleep or fail) */
+const LC_API="https://alfa-leetcode-api.onrender.com";
+const CC_API="https://codechef-api.vercel.app/handle";
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>new Date().toLocaleDateString('en-CA');
+const mail=u=>u+"@streakmates.app";
+const genCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b%31]).join('');
+const ready=!!firebaseConfig.apiKey&&firebaseConfig.apiKey!=="PASTE";
+let app,auth,db;
+if(ready){app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app)}
+
+const ICONS=["M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z",
+"M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z",
+"M13 2 3 14h9l-1 8 10-12h-9l1-8z",
+"M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.5 2 8 0 5.5-4.8 10-10 10ZM2 21c0-3 1.85-5.36 5.08-6",
+"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20",
+"M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M7 12a5 5 0 1 0 10 0 5 5 0 1 0-10 0"];
+const SLIDERS="M4 7h9M17 7h3M4 17h3M11 17h9M13 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M7 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0";
+const CHECK="M5 12.5l4.5 4.5L19 7.5",PLUS="M12 5v14M5 12h14",X="M6 6l12 12M18 6L6 18",CHEV="M6 9l6 6 6-6";
+const sv=(d,s=20,w=2)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const ico=(i,s=20)=>sv(ICONS[i]??ICONS[5],s,1.8);
+const TABS=[['board','Board'],['mine','Goals'],['plan','AI Plan'],['pun','Punish'],['chat','Chat']];
+const AI_MODEL="gemini-3.5-flash-lite"; /* change here if Google retires it */
+
+let me=null,group=null,gcode=null,groups={},members=[],tasks=[],puns=[],msgs=[],view='board',sel=null,pTarget='',unsubs=[],stats={},authMode='login',busy=false,shell=false,sheet=null,nIcon=0,animUntil=0,animDUntil=0,showDone=true,schedules=[],schedUnsub=null,planBusy=false;
+try{showDone=localStorage.getItem('sm_done')!=='0'}catch{}
+const go=()=>{animUntil=Date.now()+1300};
+const gc=c=>collection(db,'groups',gcode,c);
+const eh=e=>console.error(e);
+
+/* ---------- auth screen ---------- */
+function authHTML(){
+ const j=authMode==='join',c=authMode==='create';
+ return `<div class="auth"><div class="glass"><h1>Streakmates</h1><div class="m">Set goals with your group. Everyone sees who did the work.</div>
+ <div class="seg" style="--k:3">${[['login','Log in'],['join','Join group'],['create','Create group']].map(([k,t])=>`<button class="${authMode===k?'on':''}" data-act="mode" data-id="${k}">${t}</button>`).join('')}</div>
+ ${j?`<label for="code">Group code</label><input id="code" autocomplete="off" placeholder="8-character code from your friend">`:''}
+ ${c?`<label for="gname">Group name</label><input id="gname" placeholder="e.g. CC-A Grinders">`:''}
+ <label for="u">Username</label><input id="u" autocomplete="username">
+ <label for="p">Password</label><input id="p" type="password" autocomplete="${authMode==='login'?'current-password':'new-password'}">
+ ${j||c?`<label for="cf">Codeforces handle (optional)</label><input id="cf"><label for="cc">CodeChef handle (optional)</label><input id="cc"><label for="lc">LeetCode username (optional)</label><input id="lc">`:''}
+ <div class="err" id="err"></div>
+ <button class="pri" data-act="submit" style="width:100%">${authMode==='login'?'Log in':j?'Join group':'Create group'}</button></div></div>`;
+}
+const val=s=>($(s)?.value||'');
+const err=(t,id='err')=>{const e=$('#'+id);if(e)e.textContent=t};
+const niceErr=e=>({'auth/email-already-in-use':'That username is taken. Pick another.','auth/invalid-credential':'Wrong username or password.','auth/too-many-requests':'Too many tries. Wait a minute.'}[e.code]||e.message);
+
+async function submitAuth(){
+ const u=val('#u').trim().toLowerCase(),p=val('#p');
+ if(!/^[a-z0-9_]{3,20}$/.test(u))return err('Username: 3 to 20 letters, numbers or underscore.');
+ if(p.length<6)return err('Password needs at least 6 characters.');
+ err('Working...');
+ try{
+  if(authMode==='login'){await signInWithEmailAndPassword(auth,mail(u),p);return}
+  let code=val('#code').trim().toUpperCase();const gname=val('#gname').trim();
+  if(authMode==='join'){
+   if(!code)return err('Enter the group code.');
+   if(!(await getDoc(doc(db,'groups',code))).exists())return err('No group with that code.');
+  }else{if(!gname)return err('Give your group a name.');code=genCode()}
+  busy=true;
+  const cr=await createUserWithEmailAndPassword(auth,mail(u),p);
+  if(authMode==='create')await setDoc(doc(db,'groups',code),{name:gname,owner:cr.user.uid,created:serverTimestamp()});
+  await setDoc(doc(db,'users',cr.user.uid),{username:u,groupCode:code,groupCodes:[code],cf:val('#cf').trim(),cc:val('#cc').trim(),lc:val('#lc').trim(),created:serverTimestamp()});
+  busy=false;boot(cr.user);
+ }catch(e){busy=false;err(niceErr(e))}
+}
+
+/* ---------- boot / groups ---------- */
+async function boot(user){
+ const s=await getDoc(doc(db,'users',user.uid));
+ if(!s.exists()){await signOut(auth);return}
+ me={uid:user.uid,...s.data()};
+ /* migrate old single-group accounts to the groupCodes array */
+ const codes=Array.isArray(me.groupCodes)?[...me.groupCodes]:[];
+ if(me.groupCode&&!codes.includes(me.groupCode)){
+  codes.push(me.groupCode);
+  updateDoc(doc(db,'users',me.uid),{groupCodes:arrayUnion(me.groupCode)}).catch(eh);
+ }
+ if(!codes.length){await signOut(auth);return}
+ me.groupCodes=codes;
+ await loadGroups();
+ schedUnsub?.();
+ schedUnsub=onSnapshot(collection(db,'users',me.uid,'schedules'),s=>{schedules=s.docs.map(d=>({id:d.id,...d.data()}));if(view==='plan')render()},eh);
+ let saved=null;try{saved=localStorage.getItem('sm_active')}catch{}
+ await enterGroup([saved,me.groupCode].find(c=>c&&codes.includes(c))||codes[0]);
+}
+async function loadGroups(){
+ const arr=await Promise.all(me.groupCodes.map(async c=>{
+  try{const g=await getDoc(doc(db,'groups',c));return [c,g.exists()?g.data():{name:c}]}catch{return [c,{name:c}]}
+ }));
+ groups=Object.fromEntries(arr);
+}
+async function enterGroup(code){
+ unsubs.forEach(f=>f());unsubs=[];
+ gcode=code;group=groups[code]||{name:'Group'};
+ try{localStorage.setItem('sm_active',code)}catch{}
+ /* keep groupCode = active group (also keeps old security rules working) */
+ if(me.groupCode!==code){me.groupCode=code;try{await updateDoc(doc(db,'users',me.uid),{groupCode:code})}catch(e){eh(e)}}
+ members=[];tasks=[];puns=[];msgs=[];sel=null;pTarget='';stats={};
+ unsubs=[
+  onSnapshot(query(collection(db,'users'),or(where('groupCodes','array-contains',code),where('groupCode','==',code))),s=>{members=s.docs.map(d=>({uid:d.id,...d.data()}));render()},eh),
+  onSnapshot(gc('tasks'),s=>{tasks=s.docs.map(d=>({id:d.id,...d.data()}));render()},eh),
+  onSnapshot(gc('punishments'),s=>{puns=s.docs.map(d=>({id:d.id,...d.data()}));render()},eh),
+  onSnapshot(query(gc('messages'),orderBy('ts'),limit(150)),s=>{msgs=s.docs.map(d=>({id:d.id,...d.data()}));if(view==='chat')render()},eh)
+ ];
+ shell=false;go();render();
+}
+async function joinGroup(){
+ const code=val('#jc').trim().toUpperCase();
+ if(!code)return err('Enter the group code.','serr');
+ if(me.groupCodes.includes(code)){closeSheet();return enterGroup(code)}
+ const g=await getDoc(doc(db,'groups',code));
+ if(!g.exists())return err('No group with that code.','serr');
+ await updateDoc(doc(db,'users',me.uid),{groupCodes:arrayUnion(code)});
+ me.groupCodes.push(code);groups[code]=g.data();
+ closeSheet();await enterGroup(code);
+}
+async function createGroup(){
+ const name=val('#cn').trim();
+ if(!name)return err('Give your group a name.','serr');
+ const code=genCode();
+ await setDoc(doc(db,'groups',code),{name,owner:me.uid,created:serverTimestamp()});
+ await updateDoc(doc(db,'users',me.uid),{groupCodes:arrayUnion(code)});
+ me.groupCodes.push(code);groups[code]={name};
+ closeSheet();await enterGroup(code);
+}
+async function leaveGroup(code){
+ if(me.groupCodes.length<2)return;
+ if(!confirm(`Leave ${groups[code]?.name||code}?`))return;
+ const rest=me.groupCodes.filter(c=>c!==code),next=code===gcode?rest[0]:gcode;
+ await updateDoc(doc(db,'users',me.uid),{groupCodes:arrayRemove(code),groupCode:next});
+ me.groupCodes=rest;me.groupCode=next;delete groups[code];
+ if(code===gcode){closeSheet();await enterGroup(next)}
+ else $('#sheet').innerHTML=sheetHTML('groups');
+}
+if(ready)onAuthStateChanged(auth,u=>{
+ if(busy)return;
+ if(u)boot(u);else{unsubs.forEach(f=>f());unsubs=[];schedUnsub?.();schedUnsub=null;schedules=[];me=null;gcode=null;groups={};shell=false;sheet=null;render()}
+});
+
+/* ---------- AI planner (Gemini via Firebase AI Logic) ---------- */
+const ai=ready?getAI(app,{backend:new GoogleAIBackend()}):null;
+const planSchema=Schema.object({properties:{tasks:Schema.array({items:Schema.object({properties:{day:Schema.number(),task:Schema.string()}})})}});
+async function splitGoalAndSave(goal,minutes,days){
+ const model=getGenerativeModel(ai,{model:AI_MODEL,generationConfig:{responseMimeType:"application/json",responseSchema:planSchema}});
+ const res=await model.generateContent(`You are a study and habit coach. Split this goal into exactly ${days} daily tasks, one per day, numbered day 1 to ${days}. Each task must be specific, doable in about ${minutes} minutes, and build on the previous day. Goal: "${goal}". Keep each task under 20 words.`);
+ const list=(JSON.parse(res.response.text()).tasks||[]).map(x=>({day:Math.round(+x.day),task:String(x.task||'').trim()})).filter(x=>x.day>0&&x.task).slice(0,30);
+ if(!list.length)throw new Error('AI returned no tasks. Try again.');
+ const planId=Date.now().toString(36);
+ await Promise.all(list.map(x=>addDoc(collection(db,'users',me.uid,'schedules'),{planId,goal,minutes,day:x.day,task:x.task,done:false,created:serverTimestamp()})));
+}
+
+/* ---------- helpers ---------- */
+function prog(uid){
+ const t=uid?tasks.filter(x=>x.uid===uid):tasks.filter(x=>members.some(m=>m.uid===x.uid));
+ const tot=t.reduce((a,x)=>a+x.total,0),dn=t.reduce((a,x)=>a+Math.min(x.done,x.total),0);
+ const od=t.filter(x=>x.due&&x.due<today()&&x.done<x.total).length;
+ return{tot,dn,od,n:t.length,pct:tot?Math.round(dn/tot*100):0};
+}
+const vis=t=>showDone||t.done<t.total;
+const byDue=(a,b)=>(a.due||'9').localeCompare(b.due||'9');
+const ringHTML=(p,sub)=>`<div class="ring"><svg class="r" viewBox="0 0 100 100"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#9aa0aa"/></linearGradient></defs><circle class="t" cx="50" cy="50" r="46"/><circle class="v" cx="50" cy="50" r="46" style="--c:289;--o:${289*(1-p/100)};${p?'':'opacity:0'}"/></svg>
+ <div class="mid">${sv(CHECK,26,2.2)}<div class="pct" style="--n:${p}" role="img" aria-label="${p} percent"></div><div class="lbl">Goals Achieved</div><div class="m">${sub}</div></div></div>`;
+const taskRow=(t,own,i)=>{
+ const fin=t.done>=t.total,late=t.due&&t.due<today()&&!fin,p=Math.min(100,Math.round(t.done/t.total*100));
+ return `<div class="goal ${fin?'fin':''} ${late?'late':''}" style="--p:${p}%;--i:${i}"><i class="fill"></i><span class="ico">${ico(t.icon)}</span>
+ <div class="tx"><div class="nm">${esc(t.title)}</div><div class="sub">${t.done}/${t.total}${t.due?` · due ${esc(t.due)}`:''}${late?' · overdue':''}</div></div>
+ ${own?`<div class="acts">${fin?'':`<button data-act="inc" data-id="${t.id}" aria-label="Add one">+1</button><button data-act="fin" data-id="${t.id}" aria-label="Finish">${sv(CHECK,16,2.4)}</button>`}<button data-act="del" data-id="${t.id}" aria-label="Delete">${sv(X,16,2.4)}</button></div>`:`<span class="pc">${fin?sv(CHECK,18,2.4):p+'%'}</span>`}</div>`;
+};
+
+/* ---------- stats from CP sites ---------- */
+async function jget(u){const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()}
+async function loadStats(m){
+ const S=stats[m.uid]={cf:m.cf?'load':null,cc:m.cc?'load':null,lc:m.lc?'load':null};render();
+ const run=async(k,fn)=>{if(!m[k])return;try{S[k]={ok:await fn(m[k])}}catch{S[k]={fail:1}}render()};
+ run('cf',async h=>{
+  const [i,s]=await Promise.all([jget(`https://codeforces.com/api/user.info?handles=${encodeURIComponent(h)}`),jget(`https://codeforces.com/api/user.status?handle=${encodeURIComponent(h)}&from=1&count=400`)]);
+  const u=i.result[0],wk=Date.now()/1000-7*86400,set=new Set();
+  s.result.forEach(x=>{if(x.verdict==='OK'&&x.creationTimeSeconds>wk)set.add(x.problem.contestId+x.problem.index)});
+  return [['Rating',u.rating??'unrated'],['Rank',u.rank??'-'],['Max rating',u.maxRating??'-'],['Solved this week',set.size]];
+ });
+ run('lc',async h=>{const d=await jget(`${LC_API}/${encodeURIComponent(h)}/solved`);
+  return [['Solved',d.solvedProblem],['Easy',d.easySolved],['Medium',d.mediumSolved],['Hard',d.hardSolved]]});
+ run('cc',async h=>{const d=await jget(`${CC_API}/${encodeURIComponent(h)}`);
+  return [['Rating',d.currentRating],['Stars',d.stars],['Highest',d.highestRating]]});
+}
+const statBox=(name,k,S)=>{
+ const v=S?.[k];if(v===null||v===undefined)return '';
+ if(v==='load')return `<div class="stat"><b>${name}</b><div class="m">Loading...</div></div>`;
+ if(v.fail)return `<div class="stat"><b>${name}</b><div class="bad">Could not load.</div><div class="m">Check the handle or retry in a minute.</div></div>`;
+ return `<div class="stat"><b>${name}</b>${v.ok.map(([a,b])=>`<div class="m">${a}: <b style="color:var(--ink)">${esc(b)}</b></div>`).join('')}</div>`;
+};
+
+/* ---------- views ---------- */
+function boardHTML(){
+ const rows=members.map(m=>({m,p:prog(m.uid)})).sort((a,b)=>b.p.pct-a.p.pct),all=prog();
+ let h=`<div class="dash"><aside>${ringHTML(all.pct,all.pct>=100?'Everyone is done':'Keep going!')}</aside><section><div class="panel">${rows.map(({m,p},i)=>`<div class="goal ${sel===m.uid?'sel':''} ${p.od?'late':''} ${p.tot?'':'idle'}" role="button" tabindex="0" data-act="sel" data-id="${m.uid}" style="--p:${p.pct}%;--i:${i}"><i class="fill"></i><span class="ico av">${esc(m.username.charAt(0)).toUpperCase()}</span>
+  <div class="tx"><div class="nm">${esc(m.username)}${m.uid===me.uid?' (you)':''}</div><div class="sub">${p.tot?`${p.dn}/${p.tot} done`:'Nothing assigned yet'}${p.od?` · ${p.od} overdue`:''}</div></div><span class="pc">${p.pct}%</span></div>`).join('')}</div>`;
+ const m=members.find(x=>x.uid===sel);
+ if(m){
+  const mt=tasks.filter(t=>t.uid===m.uid&&vis(t)).sort(byDue),S=stats[m.uid];
+  h+=`<div class="glass detail" style="margin-top:16px"><div class="top"><h2>${esc(m.username)}</h2><div class="btns">
+   ${m.uid!==me.uid?`<button data-act="topun" data-id="${m.uid}">Give punishment</button>`:''}
+   <button data-act="stats" data-id="${m.uid}">${S?'Refresh stats':'Load platform stats'}</button></div></div>
+   ${(m.cf||m.cc||m.lc)?'':'<div class="m" style="margin-top:10px">No platform handles added.</div>'}
+   <div class="stats">${statBox('Codeforces','cf',S)}${statBox('CodeChef','cc',S)}${statBox('LeetCode','lc',S)}</div>
+   <h3 style="margin-left:0">Goals</h3>${mt.length?`<div class="panel">${mt.map((t,i)=>taskRow(t,false,i)).join('')}</div>`:'<div class="m">No goals yet.</div>'}</div>`;
+ }
+ return h+'</section></div>';
+}
+function mineHTML(){
+ const p=prog(me.uid),mt=tasks.filter(t=>t.uid===me.uid&&vis(t)).sort(byDue);
+ return `<div class="dash"><aside>${ringHTML(p.pct,p.tot?`${p.dn} of ${p.tot} done`:'Add your first goal')}</aside><section><div class="panel">${mt.length?mt.map((t,i)=>taskRow(t,true,i)).join(''):'<div class="m empty">No goals to show.</div>'}</div>
+ <button class="add" data-act="new">${sv(PLUS,20,2.2)}Create New Goal</button></section></div>`;
+}
+function punHTML(){
+ const list=[...puns].sort((a,b)=>(b.created?.seconds||9e9)-(a.created?.seconds||9e9));
+ const others=members.filter(m=>m.uid!==me.uid);
+ return `<div class="dash"><aside><div class="glass"><h2>Give a punishment</h2>
+ <div class="two" style="grid-template-columns:1fr 2fr"><div><label for="pt">Who</label><select id="pt">${others.map(m=>`<option value="${m.uid}" ${pTarget===m.uid?'selected':''}>${esc(m.username)}</option>`).join('')}</select></div>
+ <div><label for="px">Punishment</label><input id="px" list="ideas" placeholder="Solve 5 extra problems"><datalist id="ideas"><option value="Solve 5 extra problems"><option value="Treat the group to chai"><option value="Post a cringe status for a day"><option value="Explain a topic to the group"></datalist></div></div>
+ <button class="pri" data-act="punish" style="width:100%;margin-top:14px">Send</button><div class="err" id="err"></div></div></aside>
+ <section><h3 style="margin-top:0">All punishments</h3><div class="panel">${list.length?list.map((p,i)=>`<div class="goal pun ${p.status==='done'?'fin':''}" style="--i:${i}"><div class="tx"><div class="nm">${esc(p.to)}: ${esc(p.text)}</div><div class="sub">from ${esc(p.from)} · ${p.status==='done'?'done':'pending'}</div></div>
+ <div class="acts" style="flex-wrap:wrap;justify-content:flex-end">${p.uid===me.uid&&p.status!=='done'?`<button class="sm" style="width:auto;padding:0 12px" data-act="pdone" data-id="${p.id}">Mark done</button>`:''}${p.by===me.uid?`<button data-act="pdel" data-id="${p.id}" aria-label="Remove">${sv(X,16,2.4)}</button>`:''}</div></div>`).join(''):'<div class="m empty">No punishments given. Everyone is behaving.</div>'}</div></section></div>`;
+}
+function planHTML(){
+ const g={};schedules.forEach(s=>(g[s.planId||s.id]??=[]).push(s));
+ const list=Object.values(g).map(a=>a.sort((x,y)=>x.day-y.day)).sort((a,b)=>(b[0].created?.seconds||9e9)-(a[0].created?.seconds||9e9));
+ return `<div class="dash"><aside><div class="glass"><h2>AI Planner</h2><div class="m" style="margin-top:4px">Enter a goal and AI splits it into daily tasks.</div>
+ <label for="pg">Goal</label><input id="pg" placeholder="e.g. Revise DBMS before exams" autocomplete="off">
+ <div class="two"><div><label for="pm">Daily minutes</label><input id="pm" type="number" min="5" max="600" value="60"></div><div><label for="pd">Days</label><input id="pd" type="number" min="1" max="30" value="7"></div></div>
+ <button class="pri" data-act="genplan" style="width:100%;margin-top:14px" ${planBusy?'disabled':''}>${planBusy?'Generating...':'Generate Plan'}</button><div class="err" id="err"></div></div></aside>
+ <section><h3 style="margin-top:0">Your AI schedule</h3>${list.length?list.map(a=>`<div class="glass" style="margin-bottom:12px"><div class="top"><h2>${esc(a[0].goal)}</h2><button class="sm" data-act="delplan" data-id="${esc(a[0].planId||a[0].id)}">Delete plan</button></div>
+ <div class="m">${esc(a[0].minutes)} min/day · ${a.filter(x=>x.done).length}/${a.length} done</div>
+ <div class="panel" style="margin-top:10px">${a.map((t,i)=>`<div class="goal ${t.done?'fin':''}" style="--i:${i}"><span class="ico av">${esc(t.day)}</span><div class="tx"><div class="nm" style="white-space:normal">${esc(t.task)}</div><div class="sub">Day ${esc(t.day)}</div></div><div class="acts"><button data-act="tgtask" data-id="${t.id}" aria-label="Toggle done">${sv(CHECK,16,2.4)}</button></div></div>`).join('')}</div></div>`).join(''):'<div class="m">No tasks scheduled yet.</div>'}</section></div>`;
+}
+const chatShell=()=>`<div class="glass chat"><div id="msgs"></div><div class="send"><input id="cm" placeholder="Message the group" autocomplete="off"><button class="pri" data-act="send">Send</button></div></div>`;
+const msgsHTML=()=>msgs.length?msgs.map(m=>`<div class="b ${m.uid===me.uid?'me':''}"><small>${esc(m.name)} ${m.ts?.toDate?m.ts.toDate().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):''}</small>${esc(m.text)}</div>`).join(''):'<div class="m">No messages yet. Say hi.</div>';
+
+/* ---------- sheets ---------- */
+function sheetHTML(k){
+ const close=`<button class="ic" data-act="close" aria-label="Close">${sv(X)}</button>`;
+ if(k==='prefs')return `<div class="sh"><span></span><b>Preferences</b>${close}</div>
+ <div class="sr"><span>Display completed goals</span><button class="tgl ${showDone?'on':''}" data-act="tgdone" role="switch" aria-checked="${showDone}" aria-label="Display completed goals"></button></div>
+ <div class="sr"><span>Groups (${me.groupCodes.length})</span><button data-act="groups">Manage</button></div>
+ <div class="sr"><span>Group code</span><button data-act="copy">${esc(gcode)}</button></div>
+ <div class="sr"><span class="m">Signed in as ${esc(me.username)}</span><button class="out" data-act="out">Log out</button></div>`;
+ if(k==='groups')return `<div class="sh"><span></span><b>Your groups</b>${close}</div>
+ ${me.groupCodes.map(c=>`<div class="sr"><button class="gsw ${c===gcode?'cur':''}" data-act="switch" data-id="${c}">${esc(groups[c]?.name||c)} <span class="m">· ${esc(c)}</span></button>${c===gcode?sv(CHECK,18,2.4):''}${me.groupCodes.length>1?`<button class="sm out" data-act="leave" data-id="${c}">Leave</button>`:''}</div>`).join('')}
+ <div class="two" style="margin-top:12px"><button data-act="gjoin">Join group</button><button data-act="gnew">Create group</button></div>`;
+ if(k==='gjoin')return `<div class="sh"><button class="txt" data-act="groups">Back</button><b>Join Group</b><button class="txt" data-act="dojoin" style="font-weight:700">Join</button></div>
+ <label for="jc" style="margin-top:4px">Group code</label><input id="jc" autocomplete="off" placeholder="8-character code from your friend">
+ <div class="err" id="serr"></div>`;
+ if(k==='gcreate')return `<div class="sh"><button class="txt" data-act="groups">Back</button><b>Create Group</b><button class="txt" data-act="docreate" style="font-weight:700">Create</button></div>
+ <label for="cn" style="margin-top:4px">Group name</label><input id="cn" autocomplete="off" placeholder="e.g. CC-A Grinders">
+ <div class="err" id="serr"></div>`;
+ return `<div class="sh"><button class="txt" data-act="close">Cancel</button><b>New Goal</b><button class="txt" data-act="add" style="font-weight:700">Create</button></div>
+ <label style="margin-top:4px">Select an icon</label><div class="icons">${ICONS.map((_,i)=>`<button class="${i===nIcon?'on':''}" data-act="icon" data-id="${i}" aria-label="Icon ${i+1}">${ico(i,24)}</button>`).join('')}</div>
+ <label for="tt">Describe your goal</label><input id="tt" placeholder="Title" autocomplete="off">
+ <div class="two"><div><label for="tn">Goal value</label><input id="tn" type="number" min="1" value="3"></div><div><label for="td">Due</label><input id="td" type="date"></div></div>
+ <div class="err" id="serr"></div>`;
+}
+function openSheet(k){
+ sheet=k;$('#sheet').innerHTML=sheetHTML(k);$('#sheet').classList.add('open');$('#scrim').classList.add('open');
+ const f={new:'#tt',gjoin:'#jc',gcreate:'#cn'}[k];if(f)setTimeout(()=>$(f)?.focus(),400);
+}
+function closeSheet(){$('#sheet')?.classList.remove('open');$('#scrim')?.classList.remove('open');sheet=null}
+
+/* ---------- render ---------- */
+function render(){
+ const A=$('#app');
+ if(!ready){A.innerHTML='<div class="warn"><b>Setup needed.</b> Paste your Firebase config into index.html (see the steps in chat).</div>';return}
+ if(!me||!gcode){A.innerHTML=me?'':authHTML();return}
+ if(!shell){
+  A.innerHTML=`<div class="wrap"><div class="hd"><button class="ic" data-act="prefs" aria-label="Preferences">${sv(SLIDERS)}</button><h1><button data-act="groups" aria-label="Switch group"><span>${esc(group.name)}</span>${sv(CHEV,16,2.4)}</button></h1><button class="code" data-act="copy" title="Copy group code">${esc(gcode)}</button></div>
+  <div class="seg sl" style="--k:${TABS.length}"><i></i>${TABS.map(([k,t])=>`<button data-act="tab" data-id="${k}" id="t-${k}">${t}</button>`).join('')}</div><div id="main"></div></div>
+  <div class="scrim" id="scrim" data-act="close"></div><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>`;
+  shell=true;
+ }
+ TABS.forEach(([k],i)=>{$('#t-'+k).className=view===k?'on':'';if(view===k)$('.seg i').style.transform=`translateX(${i*100}%)`});
+ const M=$('#main'),n=Date.now();
+ M.classList.toggle('anim',n<animUntil);M.classList.toggle('animD',n<animDUntil);
+ if(view==='chat'){
+  if(!$('#msgs'))M.innerHTML=chatShell();
+  const box=$('#msgs'),atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<80;
+  box.innerHTML=msgsHTML();if(atEnd||!box.dataset.s){box.scrollTop=box.scrollHeight;box.dataset.s=1}
+  return;
+ }
+ const keep=[...M.querySelectorAll('[id]')].filter(e=>'value' in e).map(e=>[e.id,e.value]);
+ const fid=document.activeElement?.id;
+ M.innerHTML=view==='board'?boardHTML():view==='mine'?mineHTML():view==='plan'?planHTML():punHTML();
+ keep.forEach(([i,v])=>{const e=document.getElementById(i);if(e)e.value=v});
+ if(fid&&document.getElementById(fid))document.getElementById(fid).focus();
+}
+
+/* ---------- actions ---------- */
+async function addTask(){
+ const title=val('#tt').trim(),total=parseInt(val('#tn'));
+ if(!title||!(total>0))return err('Add a title and a value above 0.','serr');
+ await addDoc(gc('tasks'),{by:me.uid,uid:me.uid,name:me.username,title,total,done:0,due:val('#td'),icon:nIcon,created:serverTimestamp()});
+ closeSheet();
+}
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-act]');if(!b)return;
+ const a=b.dataset.act,id=b.dataset.id;
+ try{
+  if(a==='mode'){authMode=id;render()}
+  else if(a==='submit')submitAuth();
+  else if(a==='out'){closeSheet();signOut(auth)}
+  else if(a==='copy'){const o=b.textContent;navigator.clipboard?.writeText(gcode);b.textContent='Copied';setTimeout(()=>b.textContent=o,1200)}
+  else if(a==='tab'){if(view!==id){view=id;go();$('#main').innerHTML='';render()}}
+  else if(a==='sel'){sel=id;animDUntil=Date.now()+900;const m=members.find(x=>x.uid===id);if(m&&!stats[id])loadStats(m);render()}
+  else if(a==='stats'){loadStats(members.find(x=>x.uid===id))}
+  else if(a==='topun'){pTarget=id;view='pun';go();$('#main').innerHTML='';render()}
+  else if(a==='prefs')openSheet('prefs');
+  else if(a==='new')openSheet('new');
+  else if(a==='groups')openSheet('groups');
+  else if(a==='gjoin')openSheet('gjoin');
+  else if(a==='gnew')openSheet('gcreate');
+  else if(a==='dojoin')await joinGroup();
+  else if(a==='docreate')await createGroup();
+  else if(a==='switch'){closeSheet();if(id!==gcode)await enterGroup(id)}
+  else if(a==='leave')await leaveGroup(id);
+  else if(a==='close')closeSheet();
+  else if(a==='tgdone'){showDone=!showDone;try{localStorage.setItem('sm_done',showDone?1:0)}catch{}b.classList.toggle('on',showDone);b.setAttribute('aria-checked',showDone);render()}
+  else if(a==='icon'){nIcon=+id;document.querySelectorAll('.icons button').forEach((x,i)=>x.classList.toggle('on',i===nIcon))}
+  else if(a==='add')await addTask();
+  else if(a==='inc'){const t=tasks.find(x=>x.id===id);if(t&&t.done<t.total)await updateDoc(doc(db,'groups',gcode,'tasks',id),{done:t.done+1})}
+  else if(a==='fin'){const t=tasks.find(x=>x.id===id);await updateDoc(doc(db,'groups',gcode,'tasks',id),{done:t.total})}
+  else if(a==='del'){if(confirm('Delete this goal?'))await deleteDoc(doc(db,'groups',gcode,'tasks',id))}
+  else if(a==='punish'){
+   const to=val('#pt'),text=val('#px').trim(),m=members.find(x=>x.uid===to);
+   if(!m||!text)return err('Pick a member and write the punishment.');
+   await addDoc(gc('punishments'),{by:me.uid,from:me.username,uid:to,to:m.username,text,status:'pending',created:serverTimestamp()});
+   $('#px').value='';pTarget='';
+  }
+  else if(a==='pdone')await updateDoc(doc(db,'groups',gcode,'punishments',id),{status:'done'});
+  else if(a==='pdel')await deleteDoc(doc(db,'groups',gcode,'punishments',id));
+  else if(a==='genplan'){
+   const goal=val('#pg').trim(),mins=parseInt(val('#pm')),days=Math.min(parseInt(val('#pd')),30);
+   if(!goal||!(mins>0)||!(days>0))return err('Enter a goal, daily minutes and number of days.');
+   planBusy=true;render();
+   try{await splitGoalAndSave(goal,mins,days);planBusy=false;render();const f=$('#pg');if(f)f.value=''}
+   catch(x){console.error(x);planBusy=false;render();err('AI error: '+(x.message||x))}
+  }
+  else if(a==='tgtask'){const t=schedules.find(x=>x.id===id);if(t)await updateDoc(doc(db,'users',me.uid,'schedules',id),{done:!t.done})}
+  else if(a==='delplan'){if(confirm('Delete this plan?'))await Promise.all(schedules.filter(s=>(s.planId||s.id)===id).map(s=>deleteDoc(doc(db,'users',me.uid,'schedules',s.id))))}
+  else if(a==='send')sendMsg();
+ }catch(x){err(x.message,sheet?'serr':'err')}
+});
+async function sendMsg(){
+ const i=$('#cm'),text=i.value.trim();if(!text)return;i.value='';
+ await addDoc(gc('messages'),{by:me.uid,uid:me.uid,name:me.username,text,ts:serverTimestamp()});
+}
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&sheet)return closeSheet();
+ if(e.key!=='Enter')return;
+ if(e.target.matches?.('[role=button]'))e.target.click();
+ else if(e.target.id==='cm')sendMsg();
+ else if(sheet&&e.target.closest('#sheet')){
+  const f={new:addTask,gjoin:joinGroup,gcreate:createGroup}[sheet];
+  if(f)f().catch(x=>err(x.message,'serr'));
+ }
+ else if(!me&&e.target.closest('.auth'))submitAuth();
+});
+render();
+</script>
+</body>
+</html>

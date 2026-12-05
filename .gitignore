@@ -1,0 +1,30 @@
+**/.firebase/
+# Android
+
+*.iml
+.gradle/
+/android/local.properties
+local.properties
+/.idea/
+**/.idea/
+**/build/
+/captures/
+.externalNativeBuild/
+.cxx/
+*.jks
+*.keystore
+*google-services*.json
+
+# Webapp (Node / Vite / React / Next)
+**/node_modules/
+**/dist/
+**/.next/
+**/out/
+.env
+.env.*
+!.env.example
+
+# OS
+.DS_Store
+Thumbs.db
+**/.kotlin/
