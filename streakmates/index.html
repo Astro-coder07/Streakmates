@@ -52,7 +52,7 @@ input:focus,select:focus{outline:0;border-color:rgba(255,255,255,.4);background:
 select option{color:#000}
 label{display:block;font-size:13px;color:var(--mute);margin:12px 0 6px 6px}
 h2{margin:0;font-size:19px;letter-spacing:-.01em}
-h3{margin:18px 4px 10px;font-size:15px;font-weight:600}
+h3{margin:16px 4px 10px;font-size:15px;font-weight:600}
 .m{color:var(--mute);font-size:13px}
 .bad{color:var(--bad);font-weight:600}
 .err{color:var(--bad);margin:10px 6px 0;min-height:18px;font-size:13px}
@@ -132,7 +132,7 @@ h3{margin:18px 4px 10px;font-size:15px;font-weight:600}
 .goal.fin .pc{color:#fff}
 .goal.late{box-shadow:inset 0 0 0 1px rgba(255,122,107,.75)}
 .goal.idle{opacity:.78}
-.goal.sel{box-shadow:0 0 0 2px #fff}
+.goal.sel{box-shadow:0 0 0 2px #fff;background:rgba(255,255,255,.15)}
 .goal.wrap-nm .nm{white-space:normal}
 .acts{display:flex;gap:5px;flex:none}
 .acts button{width:33px;height:33px;padding:0;display:grid;place-items:center;font-size:12px;background:rgba(255,255,255,.16)}
@@ -141,16 +141,11 @@ h3{margin:18px 4px 10px;font-size:15px;font-weight:600}
 .anim .goal .fill{animation:grow .55s var(--ease) both;animation-delay:calc(min(var(--i,0),8)*28ms + 60ms)}
 @keyframes rise{from{opacity:0;transform:translateY(10px) scale(.985)}}
 @keyframes grow{from{transform:scaleX(0)}}
-
-/* Member Profile Pop-Out Modal */
-.pop-scrim{position:fixed;inset:0;z-index:24;background:rgba(0,0,0,.64);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;opacity:0;pointer-events:none;transition:opacity .24s var(--ease)}
-.pop-scrim.open{opacity:1;pointer-events:auto}
-.pop-card{width:100%;max-width:600px;max-height:86dvh;overflow-y:auto;padding:22px;border-radius:30px;background:rgba(24,24,30,.97);border:1px solid rgba(255,255,255,.16);box-shadow:0 28px 80px rgba(0,0,0,.78);transform:scale(.92) translateY(16px);opacity:0;transition:transform .28s var(--ease),opacity .24s var(--ease);will-change:transform,opacity}
-.pop-scrim.open .pop-card{transform:scale(1) translateY(0);opacity:1}
-.pop-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.pop-user{display:flex;align-items:center;gap:12px;min-width:0}
-.pop-av{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,rgba(224,122,63,.45),rgba(176,40,124,.45));border:1px solid rgba(255,255,255,.22);display:grid;place-items:center;font-size:19px;font-weight:700;flex:none}
 @keyframes popIn{from{opacity:0;transform:scale(.95) translateY(8px)}to{opacity:1;transform:none}}
+
+/* Inline Member Details Directly Beneath Clicked Member */
+.member-inline{grid-column:1/-1;background:rgba(18,18,24,.78);border:1px solid rgba(255,255,255,.22);border-radius:24px;padding:16px;animation:rise .24s var(--ease)}
+.member-inline .panel{padding:8px;border-radius:20px}
 
 /* Goals Toolbar & Filters */
 .goals-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
@@ -161,7 +156,7 @@ h3{margin:18px 4px 10px;font-size:15px;font-weight:600}
 
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .btns{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px;margin-top:12px}
 .stat{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:20px;padding:12px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 
@@ -268,9 +263,6 @@ const firebaseConfig={
   appId:"1:1004636414490:web:951c035da59a6f7ca2e7a3",
   measurementId:"G-64QFDHK5CD"
 };
-
-const LC_API="https://alfa-leetcode-api.onrender.com";
-const CC_API="https://codechef-api.vercel.app/handle";
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -556,7 +548,7 @@ async function submitAuth(){
     busy=true;
     const cr=await createUserWithEmailAndPassword(auth,authEmail,p);
     if(authMode==='create')await setDoc(doc(db,'groups',code),{name:gname,owner:cr.user.uid,created:serverTimestamp()});
-    await setDoc(doc(db,'users',cr.user.uid),{username:displayUser,email:authEmail,groupCode:code,groupCodes:[code],cf:val('#cf').trim(),cc:val('#cc').trim(),lc:val('#lc').trim(),created:serverTimestamp()});
+    await setDoc(doc(db,'users',cr.user.uid),{username:displayUser,email:authEmail,groupCode:code,groupCodes:[code],cf:cleanHandle(val('#cf')),cc:cleanHandle(val('#cc')),lc:cleanHandle(val('#lc')),created:serverTimestamp()});
     busy=false;boot(cr.user);
   }catch(e){busy=false;err(niceErr(e))}
 }
@@ -606,7 +598,6 @@ async function enterGroup(code){
     onSnapshot(query(collection(db,'users'),where('groupCode','==',code)),s=>{memB=s.docs.map(d=>normUser(d.id,d.data()));mergeMembers()},eh),
     onSnapshot(gc('tasks'),s=>{
       tasks=s.docs.map(d=>normTask(d.id,d.data()));
-      if(sel)refreshProfileModal();
       scheduleRender();
     },eh),
     onSnapshot(gc('messages'),s=>{
@@ -809,97 +800,270 @@ const taskRow=(t,own,i)=>{
   </div>`;
 };
 
-/* ---------- CP Platform Stats & Pop-Out Profile ---------- */
-async function jget(u){const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()}
-async function loadStats(m){
-  const S=stats[m.uid]={cf:m.cf?'load':null,cc:m.cc?'load':null,lc:m.lc?'load':null};
-  refreshProfileModal();
-  const run=async(k,fn)=>{if(!m[k])return;try{S[k]={ok:await fn(m[k])}}catch{S[k]={fail:1}}refreshProfileModal()};
-  run('cf',async h=>{
-    const [i,s]=await Promise.all([jget(`[https://codeforces.com/api/user.info?handles=$](https://codeforces.com/api/user.info?handles=$){encodeURIComponent(h)}`),jget(`[https://codeforces.com/api/user.status?handle=$](https://codeforces.com/api/user.status?handle=$){encodeURIComponent(h)}&from=1&count=400`)]);
-    const u=i.result[0],wk=Date.now()/1000-7*86400,set=new Set();
-    s.result.forEach(x=>{if(x.verdict==='OK'&&x.creationTimeSeconds>wk)set.add(x.problem.contestId+x.problem.index)});
-    return [['Rating',u.rating??'unrated'],['Rank',u.rank??'-'],['Max rating',u.maxRating??'-'],['Solved (7d)',set.size]];
-  });
-  run('lc',async h=>{const d=await jget(`${LC_API}/${encodeURIComponent(h)}/solved`);
-    return [['Solved',d.solvedProblem],['Easy',d.easySolved],['Medium',d.mediumSolved],['Hard',d.hardSolved]]});
-  run('cc',async h=>{const d=await jget(`${CC_API}/${encodeURIComponent(h)}`);
-    return [['Rating',d.currentRating],['Stars',d.stars],['Highest',d.highestRating]]});
+/* ---------- Competitive Programming Stats (Parallel Multi-Source + CORS Safe) ---------- */
+function cleanHandle(raw){
+  let s=String(raw||'').trim();
+  if(!s)return '';
+  s=s.replace(/^https?:\/\/(www\.)?[^/]+\//i,'');
+  s=s.replace(/^(profile|users|u)\//i,'');
+  s=s.split(/[/?#]/)[0].replace(/^@+/,'').trim();
+  return s;
 }
+
+function firstResolved(promises){
+  if(typeof Promise.any==='function')return Promise.any(promises);
+  return new Promise((resolve,reject)=>{
+    let left=promises.length;
+    if(!left)return reject(new Error('No sources'));
+    promises.forEach(p=>Promise.resolve(p).then(resolve,()=>{if(--left===0)reject(new Error('All sources failed'))}));
+  });
+}
+
+async function fetchJson(url,timeoutMs=16000){
+  const ctrl=new AbortController();
+  const timer=setTimeout(()=>ctrl.abort(),timeoutMs);
+  try{
+    const r=await fetch(url,{signal:ctrl.signal});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    return await r.json();
+  }finally{
+    clearTimeout(timer);
+  }
+}
+
+async function fetchText(url,timeoutMs=16000){
+  const ctrl=new AbortController();
+  const timer=setTimeout(()=>ctrl.abort(),timeoutMs);
+  try{
+    const r=await fetch(url,{signal:ctrl.signal});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    return await r.text();
+  }finally{
+    clearTimeout(timer);
+  }
+}
+
+async function fetchViaAllOriginsJson(targetUrl,timeoutMs=16000){
+  const wrapped=await fetchJson(`[https://api.allorigins.win/get?url=$](https://api.allorigins.win/get?url=$){encodeURIComponent(targetUrl)}`,timeoutMs);
+  if(!wrapped?.contents)throw new Error('Empty proxy response');
+  return JSON.parse(wrapped.contents);
+}
+
+async function fetchCodeforces(rawHandle){
+  const h=cleanHandle(rawHandle);
+  if(!h)throw new Error('Empty handle');
+  const apiUrl=`[https://codeforces.com/api/user.info?handles=$](https://codeforces.com/api/user.info?handles=$){encodeURIComponent(h)}`;
+  const info=await firstResolved([
+    fetchJson(apiUrl,15000).then(d=>{if(d?.status==='OK'&&d.result?.[0])return d;throw new Error('CF bad')}),
+    fetchViaAllOriginsJson(apiUrl,15000).then(d=>{if(d?.status==='OK'&&d.result?.[0])return d;throw new Error('CF proxy bad')})
+  ]);
+  const u=info.result[0];
+  let solved7d=null;
+  try{
+    const sub=await fetchJson(`[https://codeforces.com/api/user.status?handle=$](https://codeforces.com/api/user.status?handle=$){encodeURIComponent(h)}&from=1&count=200`,9000);
+    if(sub.status==='OK'&&Array.isArray(sub.result)){
+      const wk=Date.now()/1000-7*86400,set=new Set();
+      sub.result.forEach(x=>{
+        if(x.verdict==='OK'&&x.creationTimeSeconds>wk&&x.problem)set.add(`${x.problem.contestId||''}${x.problem.index||x.problem.name}`);
+      });
+      solved7d=set.size;
+    }
+  }catch{}
+  const rows=[
+    ['Handle',u.handle||h],
+    ['Rating',u.rating??'Unrated'],
+    ['Rank',u.rank??'-'],
+    ['Max rating',u.maxRating??'-']
+  ];
+  if(solved7d!==null)rows.push(['Solved (7d)',solved7d]);
+  return rows;
+}
+
+async function fetchLeetCode(rawHandle){
+  const h=cleanHandle(rawHandle);
+  if(!h)throw new Error('Empty handle');
+  const normalizeLC=(d,source)=>{
+    if(!d||d.status==='error'||d.errors)throw new Error('Not found');
+    const total=d.solvedProblem??d.totalSolved;
+    if(total===undefined||total===null)throw new Error('Incomplete');
+    const rows=[
+      ['Handle',h],
+      ['Solved',total],
+      ['Easy',d.easySolved??0],
+      ['Medium',d.mediumSolved??0],
+      ['Hard',d.hardSolved??0]
+    ];
+    if(d.ranking)rows.push(['Ranking',d.ranking]);
+    return rows;
+  };
+
+  const graphqlFetch=async()=>{
+    const query=`query getUserProfile($username: String!) { matchedUser(username: $username) { username profile { ranking } submitStats: submitStatsGlobal { acSubmissionNum { difficulty count } } } }`;
+    const proxyUrl=`[https://api.codetabs.com/v1/proxy/?quest=$](https://api.codetabs.com/v1/proxy/?quest=$){encodeURIComponent('[https://leetcode.com/graphql](https://leetcode.com/graphql)')}`;
+    const ctrl=new AbortController();
+    const timer=setTimeout(()=>ctrl.abort(),16000);
+    try{
+      const r=await fetch(proxyUrl,{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({query,variables:{username:h}}),
+        signal:ctrl.signal
+      });
+      if(!r.ok)throw new Error('GQL HTTP '+r.status);
+      const j=await r.json();
+      const mu=j?.data?.matchedUser;
+      if(!mu)throw new Error('Not found');
+      const nums=mu.submitStats?.acSubmissionNum||[];
+      const getCnt=diff=>nums.find(x=>x.difficulty===diff)?.count??0;
+      const rows=[
+        ['Handle',mu.username||h],
+        ['Solved',getCnt('All')],
+        ['Easy',getCnt('Easy')],
+        ['Medium',getCnt('Medium')],
+        ['Hard',getCnt('Hard')]
+      ];
+      if(mu.profile?.ranking)rows.push(['Ranking',mu.profile.ranking]);
+      return rows;
+    }finally{
+      clearTimeout(timer);
+    }
+  };
+
+  return await firstResolved([
+    fetchJson(`[https://leetcode-api-faisalshohag.vercel.app/$](https://leetcode-api-faisalshohag.vercel.app/$){encodeURIComponent(h)}`,16000).then(d=>normalizeLC(d,'vercel')),
+    fetchJson(`[https://alfa-leetcode-api.onrender.com/userProfile/$](https://alfa-leetcode-api.onrender.com/userProfile/$){encodeURIComponent(h)}`,22000).then(d=>normalizeLC(d,'alfa-profile')),
+    fetchJson(`[https://alfa-leetcode-api.onrender.com/$](https://alfa-leetcode-api.onrender.com/$){encodeURIComponent(h)}/solved`,22000).then(d=>normalizeLC(d,'alfa-solved')),
+    graphqlFetch()
+  ]).catch(()=>{throw new Error('Handle not found or LeetCode API busy')});
+}
+
+async function fetchCodeChef(rawHandle){
+  const h=cleanHandle(rawHandle);
+  if(!h)throw new Error('Empty handle');
+
+  const parseCodeChefHtml=html=>{
+    if(!html||html.includes('Could not find user')||html.includes('404 Not Found'))throw new Error('Not found');
+    const rMatch=html.match(/class="rating-number"[^>]*>\s*(\d+)/i);
+    if(!rMatch)throw new Error('Rating not found');
+    const sMatch=html.match(/class="rating-star"[^>]*>([\s\S]*?)<\/div>/i);
+    const stars=sMatch?sMatch[1].replace(/<[^>]+>/g,'').trim():'-';
+    const hMatch=html.match(/Highest Rating\s*(\d+)/i);
+    const gMatch=html.match(/Global Rank[\s\S]*?<a[^>]*>\s*(\d+)/i);
+    const rows=[
+      ['Handle',h],
+      ['Rating',rMatch[1]],
+      ['Stars',stars||'-'],
+      ['Highest',hMatch?hMatch[1]:'-']
+    ];
+    if(gMatch)rows.push(['Global rank',gMatch[1]]);
+    return rows;
+  };
+
+  return await firstResolved([
+    fetchJson(`[https://codechef-api.vercel.app/handle/$](https://codechef-api.vercel.app/handle/$){encodeURIComponent(h)}`,16000).then(d=>{
+      if(!d||d.success===false)throw new Error('Bad response');
+      const rating=d.currentRating??d.rating;
+      if(rating===undefined||rating===null||rating==='')throw new Error('No rating');
+      const rows=[
+        ['Handle',h],
+        ['Rating',rating],
+        ['Stars',d.stars||'-'],
+        ['Highest',d.highestRating??'-']
+      ];
+      if(d.globalRank)rows.push(['Global rank',d.globalRank]);
+      return rows;
+    }),
+    fetchJson(`[https://codechef-api.onrender.com/api/$](https://codechef-api.onrender.com/api/$){encodeURIComponent(h)}`,22000).then(d=>{
+      if(!d||d.rating===undefined||d.rating===null||d.rating==='')throw new Error('No rating');
+      const rows=[
+        ['Handle',h],
+        ['Rating',d.rating],
+        ['Stars',d.stars||'-'],
+        ['Highest',d.highestRating??'-']
+      ];
+      if(d.globalRank)rows.push(['Global rank',d.globalRank]);
+      return rows;
+    }),
+    fetchJson(`[https://api.allorigins.win/get?url=$](https://api.allorigins.win/get?url=$){encodeURIComponent('[https://www.codechef.com/users/'+h](https://www.codechef.com/users/'+h))}`,18000).then(w=>parseCodeChefHtml(w?.contents)),
+    fetchText(`[https://api.codetabs.com/v1/proxy/?quest=$](https://api.codetabs.com/v1/proxy/?quest=$){encodeURIComponent('[https://www.codechef.com/users/'+h](https://www.codechef.com/users/'+h))}`,18000).then(parseCodeChefHtml)
+  ]).catch(()=>{throw new Error('Handle not found or CodeChef busy')});
+}
+
+async function loadStats(m){
+  const hasAny=cleanHandle(m.cf)||cleanHandle(m.cc)||cleanHandle(m.lc);
+  const S=stats[m.uid]={
+    cf:cleanHandle(m.cf)?'load':null,
+    cc:cleanHandle(m.cc)?'load':null,
+    lc:cleanHandle(m.lc)?'load':null,
+    empty:!hasAny
+  };
+  scheduleRender();
+  if(!hasAny)return;
+  const run=async(k,fn)=>{
+    if(!cleanHandle(m[k]))return;
+    try{S[k]={ok:await fn(m[k])}}
+    catch(e){S[k]={fail:e?.message||'Could not load.'}}
+    scheduleRender();
+  };
+  run('cf',fetchCodeforces);
+  run('cc',fetchCodeChef);
+  run('lc',fetchLeetCode);
+}
+
 const statBox=(name,k,S)=>{
   const v=S?.[k];if(v===null||v===undefined)return '';
-  if(v==='load')return `<div class="stat"><b>${name}</b><div class="m">Loading...</div></div>`;
-  if(v.fail)return `<div class="stat"><b>${name}</b><div class="bad">Could not load.</div><div class="m">Check handle or retry.</div></div>`;
-  return `<div class="stat"><b>${name}</b>${v.ok.map(([a,b])=>`<div class="m">${a}: <b style="color:var(--ink)">${esc(b)}</b></div>`).join('')}</div>`;
+  if(v==='load')return `<div class="stat"><b>${name}</b><div class="m">Fetching stats...</div></div>`;
+  if(v.fail)return `<div class="stat"><b>${name}</b><div class="bad">${esc(v.fail)}</div><div class="m">Check handle spelling or retry.</div></div>`;
+  return `<div class="stat"><b>${name}</b>${v.ok.map(([a,b])=>`<div class="m">${esc(a)}: <b style="color:var(--ink)">${esc(b)}</b></div>`).join('')}</div>`;
 };
 
-function profileModalHTML(m){
-  if(!m)return '';
-  const p=prog(m.uid);
+/* ---------- Views ---------- */
+function inlineMemberDetailHTML(m){
+  const mp=prog(m.uid);
   const mt=tasks.filter(t=>t.uid===m.uid&&vis(t)).sort(byDue);
   const S=stats[m.uid];
-  const initial=(m.username||'?').charAt(0).toUpperCase();
-  return `<div class="pop-card" onclick="event.stopPropagation()">
-    <div class="pop-head">
-      <div class="pop-user">
-        <div class="pop-av">${esc(initial)}</div>
-        <div style="min-width:0">
-          <h2 style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(m.username)}${m.uid===me.uid?' (you)':''}</h2>
-          <div class="m">${p.pct}% complete · ${p.dn}/${p.tot} units done</div>
-        </div>
+  const hasHandles=cleanHandle(m.cf)||cleanHandle(m.cc)||cleanHandle(m.lc);
+  const isMe=m.uid===me.uid;
+
+  return `<div class="member-inline">
+    <div class="top">
+      <div>
+        <h2>${esc(m.username)}${isMe?' (you)':''}</h2>
+        <div class="m">${mp.pct}% complete · ${mp.dn}/${mp.tot} units done</div>
       </div>
       <div class="btns">
-        <button class="sm" data-act="stats" data-id="${m.uid}">${S?'Refresh stats':'Load CP stats'}</button>
-        <button class="ic" data-act="closesel" aria-label="Close profile">${sv(X,16,2.2)}</button>
+        <button class="sm" data-act="stats" data-id="${m.uid}">${S&&!S.empty?'Refresh stats':'Load CP stats'}</button>
+        <button class="sm" data-act="closesel">Close</button>
       </div>
     </div>
-    ${(m.cf||m.cc||m.lc)?'':'<div class="m" style="margin-top:12px">No Codeforces, CodeChef, or LeetCode handles added.</div>'}
-    <div class="stats">${statBox('Codeforces','cf',S)}${statBox('CodeChef','cc',S)}${statBox('LeetCode','lc',S)}</div>
-    <h3 style="margin-left:0">Goals (${mt.length})</h3>
+    ${!hasHandles?`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid var(--line)">
+      <span class="m">${isMe?'No Codeforces, CodeChef, or LeetCode handles added yet.':`${esc(m.username)} hasn't added CP handles yet.`}</span>
+      ${isMe?`<button class="sm pri" data-act="prefs">Add CP Handles</button>`:''}
+    </div>`:''}
+    ${hasHandles?`<div class="stats">${statBox('Codeforces','cf',S)}${statBox('CodeChef','cc',S)}${statBox('LeetCode','lc',S)}</div>`:''}
+    <h3>Goals (${mt.length})</h3>
     ${mt.length?`<div class="panel">${mt.map((t,i)=>taskRow(t,false,i)).join('')}</div>`:'<div class="m">No goals assigned yet.</div>'}
   </div>`;
 }
 
-function openProfile(uid){
-  sel=uid;
-  const listMembers=members.length?members:(me?[me]:[]);
-  const m=listMembers.find(x=>x.uid===uid);
-  const scrim=$('#profileScrim');
-  if(!m||!scrim)return;
-  scrim.innerHTML=profileModalHTML(m);
-  requestAnimationFrame(()=>scrim.classList.add('open'));
-}
-function refreshProfileModal(){
-  const scrim=$('#profileScrim');
-  if(!sel||!scrim)return;
-  const listMembers=members.length?members:(me?[me]:[]);
-  const m=listMembers.find(x=>x.uid===sel);
-  if(!m){closeProfile();return}
-  scrim.innerHTML=profileModalHTML(m);
-}
-function closeProfile(){
-  sel=null;
-  $('#profileScrim')?.classList.remove('open');
-}
-
-/* ---------- Views ---------- */
 function boardHTML(){
   const listMembers=members.length?members:(me?[me]:[]);
   const rows=listMembers.map(m=>({m,p:prog(m.uid)})).sort((a,b)=>b.p.pct-a.p.pct),all=prog();
   const aside=ringCard(all.pct,all.pct>=100?'Everyone is done':'Keep going!');
 
   return `<div class="dash"><aside>${aside}</aside><section>
-    <div class="panel">${rows.length?rows.map(({m,p},i)=>{
-      const initial=(m.username||'?').charAt(0).toUpperCase();
-      return `<div class="goal ${p.od?'late':''} ${p.tot?'':'idle'}" role="button" tabindex="0" data-act="sel" data-id="${m.uid}" style="--p:${p.pct}%;--i:${i}">
+    <div class="panel">${rows.length?rows.map(({m:u,p},i)=>{
+      const initial=(u.username||'?').charAt(0).toUpperCase();
+      const isSelected=sel===u.uid;
+      return `<div class="goal ${p.od?'late':''} ${p.tot?'':'idle'} ${isSelected?'sel':''}" role="button" tabindex="0" aria-expanded="${isSelected}" data-act="sel" data-id="${u.uid}" style="--p:${p.pct}%;--i:${i}">
         <i class="fill"></i>
         <span class="ico av">${esc(initial)}</span>
         <div class="tx">
-          <div class="nm">${esc(m.username)}${m.uid===me.uid?' (you)':''}</div>
+          <div class="nm">${esc(u.username)}${u.uid===me.uid?' (you)':''}</div>
           <div class="sub">${p.tot?`${p.dn}/${p.tot} done`:'Nothing assigned yet'}${p.od?` · ${p.od} overdue`:''}</div>
         </div>
         <span class="pc">${p.pct}%</span>
-      </div>`;
+      </div>${isSelected?inlineMemberDetailHTML(u):''}`;
     }).join(''):'<div class="m empty">No members found in this group yet.</div>'}</div>
   </section></div>`;
 }
@@ -1164,7 +1328,6 @@ function render(){
       <nav class="seg sl" style="--k:${TABS.length}"><i id="pill"></i>${TABS.map(([k,t])=>`<button data-act="tab" data-id="${k}">${t}<span class="badge" id="bdg-${k}" style="display:none"></span></button>`).join('')}</nav>
       <main id="main"></main>
     </div>
-    <div class="pop-scrim" id="profileScrim" data-act="closesel"></div>
     <div class="scrim" id="scrim" data-act="close"></div>
     <div class="sheet" id="sheet"></div>`;
     shell=true;
@@ -1226,7 +1389,7 @@ document.addEventListener('click',async e=>{
   if(act==='install')return triggerInstall();
   if(act==='mode'){authMode=id;render();return}
   if(act==='submit')return submitAuth();
-  if(act==='tab'){view=id;closeProfile();go();render();return}
+  if(act==='tab'){view=id;sel=null;go();render();return}
   if(act==='aimob'){aiMobileTab=id;render();return}
   if(act==='gfilter'){goalFilter=id;render();return}
   if(act==='prefs')return openSheet('prefs');
@@ -1234,10 +1397,24 @@ document.addEventListener('click',async e=>{
   if(act==='new'){nIcon=0;return openSheet('new')}
   if(act==='close')return closeSheet();
 
-  /* Member Pop-Out Profile Actions */
-  if(act==='sel'){openProfile(id);return}
-  if(act==='closesel'){closeProfile();return}
-  if(act==='stats'){const m=members.find(x=>x.uid===id);if(m)loadStats(m);return}
+  /* Inline Member Profile Actions on Board */
+  if(act==='sel'){
+    sel=(sel===id)?null:id;
+    if(sel){
+      const listMembers=members.length?members:(me?[me]:[]);
+      const m=listMembers.find(x=>x.uid===sel);
+      if(m&&!stats[m.uid])loadStats(m);
+    }
+    render();
+    return;
+  }
+  if(act==='closesel'){sel=null;render();return}
+  if(act==='stats'){
+    const listMembers=members.length?members:(me?[me]:[]);
+    const m=listMembers.find(x=>x.uid===id);
+    if(m)loadStats(m);
+    return;
+  }
 
   /* Alarm Actions */
   if(act==='testalarm'){
@@ -1424,10 +1601,13 @@ document.addEventListener('click',async e=>{
   /* Preferences & Groups Sheet */
   if(act==='tgdone'){showDone=!showDone;try{localStorage.setItem('sm_done',showDone?'1':'0')}catch{}$('#sheet').innerHTML=sheetHTML('prefs');scheduleRender();return}
   if(act==='savehandles'){
-    const cf=val('#scf').trim(),cc=val('#scc').trim(),lc=val('#slc').trim();
+    const cf=cleanHandle(val('#scf')),cc=cleanHandle(val('#scc')),lc=cleanHandle(val('#slc'));
     await updateDoc(doc(db,'users',me.uid),{cf,cc,lc}).catch(eh);
     me.cf=cf;me.cc=cc;me.lc=lc;
+    delete stats[me.uid];
+    if(sel===me.uid)loadStats(me);
     closeSheet();
+    scheduleRender();
     return;
   }
   if(act==='swgroup'){closeSheet();await enterGroup(id);return}
@@ -1496,8 +1676,8 @@ document.addEventListener('paste',async e=>{
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){
     if($('#lightbox')?.classList.contains('open')){$('#lightbox').classList.remove('open');return}
-    if(sel){closeProfile();return}
     if(sheet){closeSheet();return}
+    if(sel){sel=null;render();return}
   }
   if((e.key==='Enter'||e.key===' ')&&e.target.matches('.goal[data-act="sel"]')){
     e.preventDefault();
