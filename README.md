@@ -1,72 +1,38 @@
 # Streakmates
 
-**Set goals with your group. Everyone sees who did the work.**
+**Set goals with your group. Stay accountable and see your progress.**
 
-Streakmates is a social accountability and goal-tracking platform built for friend groups and study buddies. Create or join private groups, track daily goals and coding progress, keep your streak alive, and hold each other accountable with real-time updates and AI-assisted study planning.
-
----
+Streakmates is a goal-tracking and study-planning app for friend groups. Create or join a group, set goals, track streaks, and plan learning tasks on Android or the web.
 
 ## Features
 
-- **Group Accountability:** Create a new group or join an existing one using a 6-character invite code, with support for switching across multiple groups.
-- **Shared Goals & Streaks:** Set numerical goals with due dates, track group-wide completion percentages, maintain daily streaks, and earn freeze tokens.
-- **Coding Platform Handles:** Link Codeforces, CodeChef, and LeetCode usernames to track problem-solving progress alongside group tasks.
-- **Punishment & Proof System:** Assign custom punishments when deadlines are missed, submit proof of completion, and verify group members' submissions.
-- **AI Study Planner & Weekly Recaps:** Break down multi-day study goals into daily schedules, rebalance unfinished tasks, and generate group weekly recaps powered by Gemini via Firebase AI Logic.
-- **Real-Time Group Chat & Reminders:** Coordinate directly inside group chat, broadcast your current focus task, and receive local deadline alarms plus Android home screen widget updates.
+- **Groups and goals:** Create or join groups, set shared goals and deadlines, track completion, maintain streaks, and submit proof of work.
+- **Coding progress:** Add Codeforces, CodeChef, and LeetCode handles to track problem-solving activity.
+- **AI study planner:** Turn a learning goal into a daily schedule and get related learning resources.
+- **YouTube playlists:** Import a public playlist into a study plan and access its lessons alongside scheduled tasks.
+- **Video progress and resume:** Track watched portions in the Streakmates player and resume from a saved position. Skipped portions are not counted as watched.
+- **Progress privacy:** YouTube progress sharing is off by default. When enabled, group members can see progress percentages; detailed watch ranges and resume positions remain private.
+- **Group chat and direct messages:** Coordinate with group members in the app.
+- **Calendar:** Connect Google Calendar to view events in Streakmates. Calendar events are private to the connected account.
+- **Reminders:** Set daily reminders and receive supported browser or device notifications. Background delivery requires the Cloudflare Worker to be deployed and configured.
 
----
+### YouTube progress notes
 
-## Repository Structure
+Progress is based on playback in the Streakmates player, not YouTube account watch history. It is best-effort playback tracking and does not prove that a person watched or understood a video. A video is marked complete at the configured 80% threshold.
+
+## Repository structure
 
 ```text
 Streakmates/
-├── Streakmates2/          # Native Android application (Kotlin & Jetpack Compose)
-├── streakmates/           # Web application & Firebase configuration
-│   ├── index.html         # Web UI
-│   ├── firebase.js        # Firebase & Gemini AI initialization
-│   ├── aiService.js       # Client-side AI helper logic
-│   ├── firestore.rules    # Cloud Firestore security rules
-│   └── firebase.json      # Firebase Hosting configuration
+├── Streakmates2/          # Native Android app (Kotlin and Jetpack Compose)
+├── streakmates/           # Web app and Firebase configuration
+│   ├── index.html
+│   ├── firebase.js
+│   ├── aiService.js
+│   ├── firestore.rules
+│   ├── firebase.json
+│   └── GOOGLE_CALENDAR_SETUP.md
+├── cloudflare-worker/     # Push, playlist, and Calendar Worker
+│   ├── worker.js
+│   └── README.md
 └── README.md
-```
-
----
-
-## Tech Stack
-
-- **Android (`Streakmates2`):** Kotlin, Jetpack Compose, Material 3, Coroutines & StateFlow, AlarmManager, AppWidgets
-- **Web (`streakmates`):** HTML5, CSS3, ES Modules JavaScript
-- **Backend & AI:** Firebase Authentication, Cloud Firestore, Firebase Hosting, Firebase AI Logic (Gemini)
-
----
-
-## Getting Started
-
-### 1. Clone the Repository
-
-```bash
-git clone [https://github.com/Astro-coder07/Streakmates.git](https://github.com/Astro-coder07/Streakmates.git)
-cd Streakmates
-```
-
-### 2. Android App Setup (`Streakmates2`)
-
-> **Note:** `google-services.json` and `local.properties` are excluded from version control for security.
-
-1. Open [Firebase Console](https://console.firebase.google.com/) and create (or select) your Firebase project with **Authentication (Email/Password)**, **Cloud Firestore**, and **Firebase AI Logic** enabled.
-2. Register an Android app with package name `com.sanchit.streakmates` and download `google-services.json`.
-3. Place the file at:
-   ```text
-   Streakmates2/app/google-services.json
-   ```
-4. Open the `Streakmates2` folder in **Android Studio**, allow Gradle to sync, and run the app on an emulator or physical device (or generate an APK via **Build > Build Bundle(s) / APK(s) > Build APK(s)**).
-
-### 3. Web App Setup (`streakmates`)
-
-1. Update `firebaseConfig` in `streakmates/firebase.js` with your Firebase Web App credentials if using your own Firebase project.
-2. Serve locally or deploy with the Firebase CLI:
-   ```bash
-   cd streakmates
-   firebase deploy
-   ```
