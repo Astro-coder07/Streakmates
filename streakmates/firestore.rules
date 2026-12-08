@@ -31,6 +31,19 @@ service cloud.firestore {
          data.get('fromUid', '') == request.auth.uid);
     }
 
+    function validReadReceiptUpdate() {
+      let before = resource.data.get('readBy', {});
+      let after = request.resource.data.get('readBy', {});
+      let changed = after.diff(before).affectedKeys();
+      return before is map &&
+        after is map &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readBy']) &&
+        after.keys().hasAll(before.keys()) &&
+        changed.hasOnly([request.auth.uid]) &&
+        request.auth.uid in changed &&
+        after.get(request.auth.uid, null) == request.time;
+    }
+
     function validPrivateMessage(code) {
       let message = request.resource.data;
       let recipients = message.get('toUids', []);
@@ -116,15 +129,30 @@ service cloud.firestore {
       allow create: if inGroup(code) &&
         request.resource.data.type == 'group' &&
         authoredByUser(request.resource.data);
-      allow update, delete: if inGroup(code) &&
-        resource.data.type == 'group' &&
-        authoredByUser(resource.data);
+      allow update: if inGroup(code) &&
+        ((resource.data.type == 'group' &&
+          (authoredByUser(resource.data) ||
+           (validReadReceiptUpdate() &&
+            (!resource.data.keys().hasAny(['toUids']) ||
+             request.auth.uid in resource.data.toUids)))) ||
+         (resource.data.type == 'dm' &&
+          request.auth.uid in resource.data.toUids &&
+          validReadReceiptUpdate()));
+      allow delete: if inGroup(code) &&
+        ((resource.data.type == 'group' && authoredByUser(resource.data)) ||
+         (resource.data.type == 'dm' && authoredByUser(resource.data)));
     }
 
     match /groups/{code}/privateMessages/{messageId} {
       allow read: if inGroup(code) &&
         request.auth.uid in resource.data.participants;
       allow create: if validPrivateMessage(code);
+      allow update: if inGroup(code) &&
+        request.auth.uid in resource.data.participants &&
+        request.auth.uid in resource.data.toUids &&
+        validReadReceiptUpdate();
+      allow delete: if inGroup(code) &&
+        resource.data.fromUid == request.auth.uid;
     }
   }
 }

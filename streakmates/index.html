@@ -136,6 +136,13 @@ h3{margin:16px 4px 10px;font-size:15px;font-weight:600}
 .goal.task-card .nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .goal .sub{font-size:12px;color:var(--mute);margin-top:3px;line-height:1.35}
 .goal .pc{font-size:13px;font-weight:600;color:var(--mute);padding-left:4px;flex:none}
+@media(max-width:560px){
+  .goal.task-card{display:grid;grid-template-columns:38px minmax(0,1fr);align-items:start;column-gap:12px;row-gap:8px}
+  .goal.task-card>.ico{grid-column:1;grid-row:1}
+  .goal.task-card>.tx{grid-column:2;grid-row:1;width:100%}
+  .goal.task-card>.acts{grid-column:1/-1;grid-row:2;width:100%;justify-content:flex-end;flex-wrap:wrap}
+  .goal.task-card .nm{display:block;-webkit-line-clamp:unset;-webkit-box-orient:initial;overflow:visible;overflow-wrap:anywhere}
+}
 .goal.fin{background:linear-gradient(90deg,rgba(214,96,150,.62),rgba(128,64,152,.62))}
 .goal.fin .fill{display:none}
 .goal.fin .nm{text-decoration:line-through;opacity:.88}
@@ -241,10 +248,27 @@ h3{margin:16px 4px 10px;font-size:15px;font-weight:600}
 }
 .chat-wrap{display:flex;flex-direction:column;height:clamp(440px,calc(100dvh - 185px),840px)}
 #msgs{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:4px 4px 10px}
-.b{max-width:min(85%,580px);padding:10px 14px;border-radius:20px;background:var(--glass2);align-self:flex-start;word-wrap:break-word}
+.b{position:relative;max-width:min(85%,580px);padding:10px 14px;border-radius:20px;background:var(--glass2);align-self:flex-start;word-wrap:break-word}
 .b.new,.ai-b.new{animation:rise .22s var(--ease)}
 .b.me{align-self:flex-end;background:#fff;color:#000}
-.b small{display:block;opacity:.65;font-size:11px;margin-bottom:3px}
+.b[data-message-id]{touch-action:pan-y}
+.b.selected{background:rgba(255,255,255,.19);box-shadow:inset 0 0 0 1px rgba(255,255,255,.24)}
+.b.me.selected{background:rgba(222,229,238,.94);color:#000}
+.chat-msg-head{display:flex;align-items:center;gap:8px;min-height:24px;margin-bottom:3px}
+.b .chat-msg-head small{flex:1;min-width:0;margin:0}
+.chat-msg-status{font-size:12px;font-weight:700;letter-spacing:-.08em;line-height:1;color:rgba(255,255,255,.65)}
+.b.me .chat-msg-status{color:rgba(0,0,0,.5)}
+.chat-msg-status.seen{color:#2e8bff}
+.chat-toolbar{display:flex;align-items:center;justify-content:flex-end;gap:8px;position:relative;min-height:44px;padding:2px 2px 6px;z-index:3}
+.chat-selection-label{margin-right:auto;font-size:12px;color:var(--mute)}
+.chat-toolbar-menu{width:40px;min-width:40px;height:40px;padding:0;display:grid;place-items:center;border-radius:50%;font-size:22px;line-height:1;background:rgba(255,255,255,.1)}
+.chat-action-menu{position:absolute;right:0;top:calc(100% - 2px);z-index:5;width:min(260px,90vw);padding:6px;border:1px solid var(--line);border-radius:16px;background:rgba(29,29,34,.98);box-shadow:0 12px 32px rgba(0,0,0,.45)}
+.chat-action-menu>button{display:block;width:100%;min-height:40px;padding:9px 11px;text-align:left;background:transparent;border-radius:10px;font-size:13px}
+.chat-action-menu>button:hover{background:rgba(255,255,255,.09)}
+.chat-seen-details{margin-top:7px;padding:8px 10px;border-radius:12px;background:rgba(0,0,0,.07);font-size:12px}
+.chat-seen-row{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
+.chat-seen-row span:first-child{min-width:0;overflow-wrap:anywhere}
+.chat-seen-row time,.chat-seen-row .m{flex:none;color:var(--mute)}
 .b img.chat-img{display:block;max-width:100%;max-height:280px;border-radius:14px;margin-top:6px;cursor:zoom-in;object-fit:cover;border:1px solid rgba(255,255,255,.15)}
 .b.me img.chat-img{border-color:rgba(0,0,0,.12)}
 .shared-card{margin-top:8px;padding:12px 14px;border-radius:16px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.18);color:var(--ink)}
@@ -519,6 +543,9 @@ let videoProgressByTask={},videoProgressListeners=new Map(),videoShareBusy=false
 let watchSession=null,ytPlayerInstance=null,ytPollTimer=null,ytApiPromise=null;
 let chatMode='group';
 let dmPeerUid=null;
+let selectedMessageId=null,chatActionMenuOpen=false,chatSeenDetailsId=null,messageReadObserver=null;
+let messageLongPressTimer=null,messagePointerResetTimer=null,messageLongPressTriggered=false,messagePointerType='',messagePointerStart=null;
+const messageReadPending=new Set();
 let importedBundles={};
 try{importedBundles=JSON.parse(localStorage.getItem('sm_imported')||'{}')}catch{}
 const saveImported=()=>{try{localStorage.setItem('sm_imported',JSON.stringify(importedBundles))}catch{}};
@@ -1095,6 +1122,41 @@ function markChatSeen(){
   msgs.forEach(m=>{if(inScope(m,key))latest=Math.max(latest,msOf(m.ts))});
   if(latest>(seen[key]||0)){seen[key]=latest;saveSeen()}
 }
+function markMessageRead(messageId){
+  if(!me||view!=='chat'||document.hidden)return;
+  const message=msgs.find(item=>item.id===messageId);
+  const key=activeKey();
+  if(!message||!key||!inScope(message,key)||(message.fromUid||message.uid)===me.uid||
+     !messageRecipients(message).some(recipient=>recipient.uid===me.uid)||message.readBy?.[me.uid])return;
+  const collectionName=message._collection==='privateMessages'?'privateMessages':'messages';
+  const pendingKey=`${gcode}/${collectionName}/${messageId}/${me.uid}`;
+  if(messageReadPending.has(pendingKey))return;
+  messageReadPending.add(pendingKey);
+  updateDoc(doc(db,'groups',gcode,collectionName,messageId),{[`readBy.${me.uid}`]:serverTimestamp()})
+    .catch(error=>{messageReadPending.delete(pendingKey);eh(error)});
+}
+function installMessageReadObserver(){
+  if(messageReadObserver){messageReadObserver.disconnect();messageReadObserver=null}
+  if(!me||view!=='chat'||document.hidden)return;
+  const box=$('#msgs');
+  if(!box)return;
+  const nodes=box.querySelectorAll('[data-message-id]');
+  if(typeof IntersectionObserver==='undefined'){
+    const root=box.getBoundingClientRect();
+    nodes.forEach(node=>{
+      const rect=node.getBoundingClientRect();
+      if(rect.bottom>root.top&&rect.top<root.bottom)markMessageRead(node.dataset.messageId);
+    });
+    return;
+  }
+  messageReadObserver=new IntersectionObserver(entries=>{
+    entries.forEach(entry=>{
+      const requiredVisible=Math.min(entry.boundingClientRect.height*.35,100);
+      if(entry.isIntersecting&&entry.intersectionRect.height>=requiredVisible)markMessageRead(entry.target.dataset.messageId);
+    });
+  },{root:box,threshold:[0,.1,.25,.35]});
+  nodes.forEach(node=>messageReadObserver.observe(node));
+}
 
 function updateBadges(){
   if(!me)return;
@@ -1238,6 +1300,7 @@ document.addEventListener('visibilitychange',()=>{
     recordVideoResumePosition(watchSession);
     void persistVideoWatchSession(watchSession,true);
   }
+  if(document.hidden&&messageReadObserver){messageReadObserver.disconnect();messageReadObserver=null}
   if(!document.hidden){markChatSeen();updateBadges();if(view==='chat')scheduleRender()}
 });
 
@@ -1291,12 +1354,13 @@ function mergeMembers(){
 }
 async function enterGroup(code){
   unsubs.forEach(f=>f());unsubs=[];
+  if(messageReadObserver){messageReadObserver.disconnect();messageReadObserver=null}
   closeVideoWatch();stopVideoProgressListeners();
   gcode=code;group=groups[code]||{name:'Group'};
   chatForceBottom=false;
   try{localStorage.setItem('sm_active',code)}catch{}
   if(me.groupCode!==code){me.groupCode=code;try{await updateDoc(doc(db,'users',me.uid),{groupCode:code})}catch(e){eh(e)}}
-  lastMemSig='';members=[];memA=[];memB=[];tasks=[];msgs=[];sel=null;stats={};goalModal=null;shareModal=null;dmPeerUid=null;calendarTasksLoaded=false;
+  lastMemSig='';members=[];memA=[];memB=[];tasks=[];msgs=[];sel=null;stats={};goalModal=null;shareModal=null;dmPeerUid=null;selectedMessageId=null;chatActionMenuOpen=false;chatSeenDetailsId=null;calendarTasksLoaded=false;
   loadSeen();loadNotifs();notifiedIds=new Set();notifUnreadSnap=new Set();
 
   let taskBase=false,prevTasks=new Map();
@@ -1304,6 +1368,7 @@ async function enterGroup(code){
   const messageSources={group:[],direct:[],legacySent:[],legacyReceived:[]};
   const messageSourcesReady=new Set();
   const onMessagesSnapshot=(source,s)=>{
+    let selectionNeedsRender=false;
     const fresh=[];
     if(messageSourcesReady.has(source)){
       s.docChanges().forEach(ch=>{
@@ -1312,13 +1377,27 @@ async function enterGroup(code){
         }
       });
     }
-    messageSources[source]=s.docs.map(d=>({id:d.id,...d.data()}));
+    messageSources[source]=s.docs.map(d=>({
+      id:d.id,...d.data(),
+      _pending:d.metadata.hasPendingWrites,
+      _collection:source==='direct'?'privateMessages':'messages'
+    }));
     messageSourcesReady.add(source);
     const merged=new Map();
     Object.values(messageSources).forEach(list=>list.forEach(message=>merged.set(message.id,message)));
     msgs=[...merged.values()]
       .sort((a,b)=>(a.ts?.seconds??9e12)-(b.ts?.seconds??9e12))
       .slice(-150);
+    if(selectedMessageId&&!msgs.some(message=>message.id===selectedMessageId)){
+      selectedMessageId=null;chatActionMenuOpen=false;chatSeenDetailsId=null;
+      selectionNeedsRender=true;
+    }
+    msgs.forEach(message=>{
+      if(message.readBy?.[me.uid]){
+        const collectionName=message._collection==='privateMessages'?'privateMessages':'messages';
+        messageReadPending.delete(`${gcode}/${collectionName}/${message.id}/${me.uid}`);
+      }
+    });
     if(!msgBase&&messageSourcesReady.size===4){
       msgBase=true;
       if(seen.base===undefined){seen.base=msgs.reduce((a,m)=>Math.max(a,msOf(m.ts)),0);saveSeen()}
@@ -1330,7 +1409,9 @@ async function enterGroup(code){
       if(box){
         const forceBottom=chatForceBottom||fresh.some(m=>(m.fromUid||m.uid)===me.uid);
         patchMessages(box,msgsHTML(),forceBottom);
+        installMessageReadObserver();
         chatForceBottom=false;
+        if(selectionNeedsRender||chatActionMenuOpen)scheduleRender();
       }
       else scheduleRender();
       refreshChatUnreadCounts();
@@ -3105,6 +3186,45 @@ function renderSharedBundleCard(m,isMe){
   </div>`;
 }
 
+function messageRecipients(message){
+  const sender=message.fromUid||message.uid;
+  const ids=Array.isArray(message.toUids)
+    ?message.toUids
+    :message.type==='dm'?[]:members.filter(member=>member.uid!==sender).map(member=>member.uid);
+  return [...new Set(ids.filter(uid=>uid&&uid!==sender))].map(uid=>({
+    uid,
+    name:message.toNames?.[message.toUids?.indexOf(uid)]||members.find(member=>member.uid===uid)?.username||'Member'
+  }));
+}
+function messageStatusHTML(message){
+  const recipients=messageRecipients(message);
+  const seen=recipients.length>0&&recipients.every(recipient=>!!message.readBy?.[recipient.uid]);
+  const label=message._pending?'Sending':seen?'Seen by everyone':'Sent';
+  return `<span class="chat-msg-status ${seen?'seen':''}" title="${label}" aria-label="${label}">${message._pending?'◷':seen?'✓✓':'✓'}</span>`;
+}
+function messageSeenDetailsHTML(message){
+  const recipients=messageRecipients(message);
+  if(!recipients.length)return '<div class="chat-seen-details"><span class="m">No other recipients.</span></div>';
+  return `<div class="chat-seen-details">${recipients.map(recipient=>{
+    const readAt=message.readBy?.[recipient.uid];
+    const time=readAt?.toDate?readAt.toDate().toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'Not seen';
+    return `<div class="chat-seen-row"><span>${esc(recipient.name)}</span><time>${esc(time)}</time></div>`;
+  }).join('')}</div>`;
+}
+function chatMessageHTML(message,isMe,name){
+  const time=message.ts?.toDate?message.ts.toDate().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'';
+  const selected=selectedMessageId===message.id;
+  return `<div class="b ${isMe?'me':''} ${selected?'selected':''}" data-message-id="${esc(message.id)}" aria-selected="${selected}">
+    <div class="chat-msg-head">
+      <small>${esc(name)} ${time}</small>
+      ${isMe?messageStatusHTML(message):''}
+    </div>
+    ${message.text?`<div>${esc(message.text)}</div>`:''}
+    ${message.img?`<img class="chat-img" src="${esc(message.img)}" alt="Shared image">`:''}
+    ${message.bundle?renderSharedBundleCard(message,isMe):''}
+  </div>`;
+}
+
 const msgsHTML=()=>{
   if(chatMode==='dm'){
     const others=members.filter(m=>m.uid!==me.uid);
@@ -3116,24 +3236,14 @@ const msgsHTML=()=>{
       ((m.fromUid===peer.uid||m.uid===peer.uid)&&Array.isArray(m.toUids)&&m.toUids.includes(me.uid))
     ));
     if(!thread.length)return `<div class="m empty">No messages with <b>${esc(peer.username)}</b> yet.</div>`;
-    return thread.map(m=>{
-      const isMe=(m.fromUid||m.uid)===me.uid;
-      return `<div class="b ${isMe?'me':''}">
-        <small>${esc(isMe?'You':(m.fromName||m.name||peer.username))} ${m.ts?.toDate?m.ts.toDate().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):''}</small>
-        ${m.text?`<div>${esc(m.text)}</div>`:''}
-        ${m.img?`<img class="chat-img" src="${esc(m.img)}" alt="Shared image">`:''}
-        ${m.bundle?renderSharedBundleCard(m,isMe):''}
-      </div>`;
+    return thread.map(message=>{
+      const isMe=(message.fromUid||message.uid)===me.uid;
+      return chatMessageHTML(message,isMe,isMe?'You':(message.fromName||message.name||peer.username));
     }).join('');
   }
 
   const publicMsgs=msgs.filter(m=>!m.type||m.type==='group');
-  return publicMsgs.length?publicMsgs.map(m=>`
-    <div class="b ${m.uid===me.uid?'me':''}">
-      <small>${esc(m.name||'Member')} ${m.ts?.toDate?m.ts.toDate().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):''}</small>
-      ${m.text?`<div>${esc(m.text)}</div>`:''}
-      ${m.img?`<img class="chat-img" src="${esc(m.img)}" alt="Shared image">`:''}
-    </div>`).join(''):'<div class="m empty">No group messages yet.</div>';
+  return publicMsgs.length?publicMsgs.map(message=>chatMessageHTML(message,message.uid===me.uid,message.name||'Member')).join(''):'<div class="m empty">No group messages yet.</div>';
 };
 
 function patchMessages(box,html,forceBottom=false){
@@ -3185,6 +3295,27 @@ function chatHTML(){
 
   const unreadGroup=unreadFor('group');
   const unreadDm=others.reduce((a,m)=>a+unreadFor('dm_'+m.uid),0);
+  const selectedMessage=msgs.find(message=>{
+    if(message.id!==selectedMessageId)return false;
+    if(chatMode==='dm'){
+      const from=message.fromUid||message.uid,to=Array.isArray(message.toUids)?message.toUids:[];
+      return message.type==='dm'&&activePeer&&
+        ((from===me.uid&&to.includes(activePeer.uid))||(from===activePeer.uid&&to.includes(me.uid)));
+    }
+    return !message.type||message.type==='group';
+  })||null;
+  if(!selectedMessage){selectedMessageId=null;chatActionMenuOpen=false;chatSeenDetailsId=null}
+  const selectedMessageIsMine=!!selectedMessage&&(selectedMessage.fromUid||selectedMessage.uid)===me.uid;
+  const messageMenu=selectedMessage&&chatActionMenuOpen?`<div class="chat-action-menu" role="menu">
+    <button type="button" data-act="msgseen" data-id="${esc(selectedMessage.id)}">${chatSeenDetailsId===selectedMessage.id?'Hide viewers':'Seen by'}</button>
+    ${selectedMessageIsMine?`<button type="button" data-act="msgdelete" data-id="${esc(selectedMessage.id)}">Delete for everyone</button>`:''}
+    ${chatSeenDetailsId===selectedMessage.id?messageSeenDetailsHTML(selectedMessage):''}
+  </div>`:'';
+  const selectionToolbar=selectedMessage?`<div class="chat-toolbar">
+    <span class="chat-selection-label">1 selected</span>
+    <button class="chat-toolbar-menu" type="button" data-act="msgmenu" aria-label="Message actions" aria-expanded="${chatActionMenuOpen}">⋮</button>
+    ${messageMenu}
+  </div>`:'';
 
   const mobileStrip=chatMode==='dm'&&others.length?`<div class="dm-strip">
     ${others.map(m=>{
@@ -3236,6 +3367,7 @@ function chatHTML(){
       ${roster}
     </aside>
     <div class="glass chat-wrap">
+      ${selectionToolbar}
       <div id="msgs">${msgsHTML()}</div>
       <input id="chatImgIn" type="file" accept="image/*" style="display:none">
       ${imgBusy?`<div class="att-bar"><span class="m">Preparing image...</span></div>`:''}
@@ -3912,6 +4044,7 @@ function render(){
     window.scrollTo(0,savedScrollY);
   }
   ['msgs','aiMsgs'].forEach(i=>{const b=$('#'+i);if(!b)return;const k=keep[i];[...b.children].forEach(e=>{e.dataset.sig=e.outerHTML});b.scrollTop=(!k||k.n)?b.scrollHeight:k.t});
+  installMessageReadObserver();
 }
 
 /* ---------- Sync Schedule Item When Goal Completes ---------- */
@@ -3924,6 +4057,56 @@ async function syncScheduleFromTask(t,doneBool){
 
 /* ---------- Event Delegation ---------- */
 document.addEventListener('submit',e=>e.preventDefault());
+function selectChatMessage(messageId){
+  selectedMessageId=messageId||null;
+  chatActionMenuOpen=false;chatSeenDetailsId=null;
+  scheduleRender();
+}
+function clearMessageLongPressTimer(){
+  if(messageLongPressTimer!==null){clearTimeout(messageLongPressTimer);messageLongPressTimer=null}
+  messagePointerStart=null;
+}
+document.addEventListener('pointerdown',e=>{
+  if(messagePointerResetTimer!==null){clearTimeout(messagePointerResetTimer);messagePointerResetTimer=null}
+  messagePointerType=e.pointerType||'mouse';
+  const bubble=e.target.closest?.('.b[data-message-id]');
+  if(!bubble||e.target.closest?.('button,a,input')||e.pointerType!=='touch')return;
+  messageLongPressTriggered=false;
+  messagePointerStart={x:e.clientX,y:e.clientY};
+  const messageId=bubble.dataset.messageId;
+  messageLongPressTimer=setTimeout(()=>{
+    messageLongPressTimer=null;
+    messageLongPressTriggered=true;
+    selectChatMessage(messageId);
+  },500);
+});
+document.addEventListener('pointermove',e=>{
+  if(messageLongPressTimer===null||!messagePointerStart)return;
+  if(Math.abs(e.clientX-messagePointerStart.x)>12||Math.abs(e.clientY-messagePointerStart.y)>12)clearMessageLongPressTimer();
+});
+document.addEventListener('pointerup',e=>{
+  const pointerType=e.pointerType||messagePointerType;
+  clearMessageLongPressTimer();
+  if(pointerType==='touch'){
+    if(messagePointerResetTimer!==null)clearTimeout(messagePointerResetTimer);
+    messagePointerResetTimer=setTimeout(()=>{messagePointerType='';messageLongPressTriggered=false;messagePointerResetTimer=null},250);
+  }else messagePointerType='';
+});
+document.addEventListener('pointercancel',()=>{
+  clearMessageLongPressTimer();
+  if(messagePointerResetTimer!==null){clearTimeout(messagePointerResetTimer);messagePointerResetTimer=null}
+  messagePointerType='';messageLongPressTriggered=false;
+});
+document.addEventListener('contextmenu',e=>{
+  const bubble=e.target.closest?.('.b[data-message-id]');
+  if(!bubble||e.target.closest?.('button,a,input'))return;
+  e.preventDefault();
+  clearMessageLongPressTimer();
+  messageLongPressTriggered=true;
+  if(messagePointerResetTimer!==null)clearTimeout(messagePointerResetTimer);
+  messagePointerResetTimer=setTimeout(()=>{messageLongPressTriggered=false;messagePointerResetTimer=null},250);
+  selectChatMessage(bubble.dataset.messageId);
+});
 document.addEventListener('click',async e=>{
   if(e.target.id==='videoWatchScrim'){closeVideoWatch();return}
   if(e.target.id==='modalScrim'){
@@ -3932,8 +4115,31 @@ document.addEventListener('click',async e=>{
     return;
   }
   if(e.target.matches('img.chat-img')){
+    if(messagePointerResetTimer!==null){clearTimeout(messagePointerResetTimer);messagePointerResetTimer=null}
+    if(messageLongPressTriggered){messageLongPressTriggered=false;messagePointerType='';return}
+    messagePointerType='';
     $('#lbImg').src=e.target.src;
     $('#lightbox').classList.add('open');
+    return;
+  }
+  const messageBubble=e.target.closest('.b[data-message-id]');
+  if(messageBubble&&!e.target.closest('button,a,input')){
+    const id=messageBubble.dataset.messageId;
+    const wasLongPress=messageLongPressTriggered;
+    messageLongPressTriggered=false;
+    if(wasLongPress){
+      if(messagePointerResetTimer!==null){clearTimeout(messagePointerResetTimer);messagePointerResetTimer=null}
+      messagePointerType='';
+      return;
+    }
+    if(messagePointerType==='touch'){
+      if(messagePointerResetTimer!==null){clearTimeout(messagePointerResetTimer);messagePointerResetTimer=null}
+      messagePointerType='';
+      if(selectedMessageId)selectChatMessage(selectedMessageId===id?null:id);
+      return;
+    }
+    messagePointerType='';
+    selectChatMessage(selectedMessageId===id?null:id);
     return;
   }
   const btn=e.target.closest('[data-act]');
@@ -4034,6 +4240,7 @@ document.addEventListener('click',async e=>{
   if(act==='chatmode'){
     const y=window.scrollY;
     chatMode=id;
+    selectedMessageId=null;chatActionMenuOpen=false;chatSeenDetailsId=null;
     render();
     window.scrollTo(0,y);
     return;
@@ -4041,6 +4248,7 @@ document.addEventListener('click',async e=>{
   if(act==='pickdmpeer'){
     const y=window.scrollY;
     dmPeerUid=id;
+    selectedMessageId=null;chatActionMenuOpen=false;chatSeenDetailsId=null;
     markChatSeen();
     render();
     window.scrollTo(0,y);
@@ -4051,7 +4259,36 @@ document.addEventListener('click',async e=>{
     view='chat';
     chatMode='dm';
     dmPeerUid=id;
+    selectedMessageId=null;chatActionMenuOpen=false;chatSeenDetailsId=null;
     render();
+    return;
+  }
+  if(act==='msgmenu'){
+    if(!selectedMessageId)return;
+    chatActionMenuOpen=!chatActionMenuOpen;
+    chatSeenDetailsId=null;
+    scheduleRender();
+    return;
+  }
+  if(act==='msgseen'){
+    if(!chatActionMenuOpen||selectedMessageId!==id)return;
+    chatSeenDetailsId=chatSeenDetailsId===id?null:id;
+    scheduleRender();
+    return;
+  }
+  if(act==='msgdelete'){
+    const message=msgs.find(item=>item.id===id);
+    if(!message||(message.fromUid||message.uid)!==me.uid)return;
+    if(!confirm('Delete this message for everyone?'))return;
+    try{
+      const collectionName=message._collection==='privateMessages'?'privateMessages':'messages';
+      await deleteDoc(doc(db,'groups',gcode,collectionName,id));
+      selectedMessageId=null;chatActionMenuOpen=false;chatSeenDetailsId=null;
+      scheduleRender();
+    }catch(error){
+      eh(error);
+      err('Could not delete this message. Try again.','serr');
+    }
     return;
   }
   if(act==='acceptbundle'){
@@ -4290,7 +4527,15 @@ document.addEventListener('click',async e=>{
           text,
           ts:serverTimestamp()
         }
-      :{type:'group',uid:me.uid,name:me.username,text,ts:serverTimestamp()};
+      :{
+          type:'group',
+          uid:me.uid,
+          name:me.username,
+          toUids:members.filter(member=>member.uid!==me.uid).map(member=>member.uid),
+          toNames:members.filter(member=>member.uid!==me.uid).map(member=>member.username),
+          text,
+          ts:serverTimestamp()
+        };
     if(chatImgData)payload.img=chatImgData;
     const prevImg=chatImgData,prevName=chatImgName;
     chatImgData='';chatImgName='';chatSending=true;
