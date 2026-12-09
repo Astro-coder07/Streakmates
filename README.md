@@ -67,10 +67,7 @@ Streakmates tracks playback through its own player rather than relying on YouTub
 ## Architecture
 
 Streakmates is made up of a native Android app, a web app hosted inside a native WebView shell, a Cloudflare Worker for push and integrations, and Firebase for data and authentication.
-
-<p align="center">
-  <img src="docs/architecture.png" alt="Streakmates architecture diagram" width="100%">
-</p>
+**Streakmates — Build habits. Build momentum. Build together.**<img width="2400" height="1350" alt="architecture" src="https://github.com/user-attachments/assets/a3353088-8de1-4e04-bf59-3b598621c0b3" />
 
 | Layer | What it does |
 |---|---|
@@ -130,5 +127,3 @@ Streakmates is built around a simple belief:
 Your friends become your accountability partners. Your learning becomes a routine. Your goals become part of your everyday life.
 
 Stop postponing the things you want to achieve.
-
-**Streakmates — Build habits. Build momentum. Build together.**<img width="2400" height="1350" alt="architecture" src="https://github.com/user-attachments/assets/a3353088-8de1-4e04-bf59-3b598621c0b3" />
