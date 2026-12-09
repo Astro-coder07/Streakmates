@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Streakmates</string>
+    <string name="calendar_widget_name">Streakmates calendar</string>
+    <string name="goals_widget_name">Streakmates today’s goals</string>
+</resources>

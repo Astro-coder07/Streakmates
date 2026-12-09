@@ -1,0 +1,13 @@
+<resources>
+    <color name="app_background">#050508</color>
+    <color name="brand_orange">#F29A70</color>
+    <color name="text_primary">#FFFFFF</color>
+    <color name="text_secondary">#94FFFFFF</color>
+    <color name="track">#24FFFFFF</color>
+    <color name="calendar_today">#FFFFFF</color>
+    <color name="calendar_today_text">#000000</color>
+    <color name="calendar_incomplete">#80B8642A</color>
+    <color name="calendar_complete">#CC9B4F90</color>
+    <color name="calendar_muted">#47FFFFFF</color>
+    <color name="icon_background">#111822</color>
+</resources>

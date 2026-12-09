@@ -1,0 +1,19 @@
+{
+  "hosting": {
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      "firestore.rules",
+      "HANDOFF.md",
+      "native-widgets/**",
+      "*.txt",
+      "*.bak",
+      "*.md",
+      "skills-lock.json",
+      "**/.*"
+    ]
+  },
+  "firestore": {
+    "rules": "firestore.rules"
+  }
+}
