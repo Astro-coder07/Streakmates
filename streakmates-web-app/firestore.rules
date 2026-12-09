@@ -1,0 +1,158 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function userInGroup(uid, code) {
+      let userPath = /databases/$(database)/documents/users/$(uid);
+      return signedIn() && exists(userPath) &&
+        (get(userPath).data.get('groupCode', '') == code ||
+         (get(userPath).data.get('groupCodes', []) is list &&
+          code in get(userPath).data.get('groupCodes', [])));
+    }
+
+    function inGroup(code) {
+      return signedIn() && userInGroup(request.auth.uid, code);
+    }
+
+    function sharesVideoProgress(uid) {
+      let userPath = /databases/$(database)/documents/users/$(uid);
+      return exists(userPath) &&
+        get(userPath).data.get('shareVideoProgress', false) == true;
+    }
+
+    function authoredByUser(data) {
+      return signedIn() &&
+        (data.get('uid', '') == request.auth.uid ||
+         data.get('by', '') == request.auth.uid ||
+         data.get('fromUid', '') == request.auth.uid);
+    }
+
+    function validReadReceiptUpdate() {
+      let before = resource.data.get('readBy', {});
+      let after = request.resource.data.get('readBy', {});
+      let changed = after.diff(before).affectedKeys();
+      return before is map &&
+        after is map &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readBy']) &&
+        after.keys().hasAll(before.keys()) &&
+        changed.hasOnly([request.auth.uid]) &&
+        request.auth.uid in changed &&
+        after.get(request.auth.uid, null) == request.time;
+    }
+
+    function validPrivateMessage(code) {
+      let message = request.resource.data;
+      let recipients = message.get('toUids', []);
+      let participants = message.get('participants', []);
+      return signedIn() &&
+        inGroup(code) &&
+        message.get('type', '') == 'dm' &&
+        message.get('uid', '') == request.auth.uid &&
+        message.get('fromUid', '') == request.auth.uid &&
+        message.get('groupCode', '') == code &&
+        recipients is list &&
+        recipients.size() <= 499 &&
+        participants is list &&
+        request.auth.uid in participants &&
+        participants.hasAll(recipients) &&
+        participants.size() == recipients.size() + 1;
+    }
+
+    function validVideoProgress(uid) {
+      let progress = request.resource.data;
+      return progress.keys().hasOnly([
+          'uid', 'videoId', 'progress', 'duration', 'completed', 'shared', 'updated'
+        ]) &&
+        progress.get('uid', '') == uid &&
+        progress.get('videoId', '') is string &&
+        progress.videoId.matches('^[A-Za-z0-9_-]{11}$') &&
+        progress.get('progress', -1) is number &&
+        progress.progress >= 0 && progress.progress <= 100 &&
+        progress.get('duration', 0) is number &&
+        progress.duration > 0 &&
+        progress.get('completed', false) is bool &&
+        progress.get('shared', false) == true &&
+        progress.completed == (progress.progress >= 80) &&
+        progress.get('updated', request.time) == request.time;
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && request.auth.uid == uid;
+
+      match /schedules/{scheduleId} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+      }
+
+      match /googleCalendarLinks/{linkId} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+      }
+
+      match /videoProgress/{progressId} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+      }
+
+    }
+
+    match /groups/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn() && request.resource.data.owner == request.auth.uid;
+    }
+
+    match /groups/{code}/tasks/{taskId} {
+      allow read: if inGroup(code);
+      allow create: if inGroup(code) && authoredByUser(request.resource.data);
+      allow update: if inGroup(code) &&
+        authoredByUser(resource.data) &&
+        request.resource.data.get('uid', '') == resource.data.get('uid', '') &&
+        request.resource.data.get('by', '') == resource.data.get('by', '');
+      allow delete: if inGroup(code) && authoredByUser(resource.data);
+    }
+
+    match /groups/{code}/tasks/{taskId}/videoProgress/{uid} {
+      allow read: if inGroup(code) &&
+        (request.auth.uid == uid || resource.data.get('shared', false) == true);
+      allow create, update: if inGroup(code) &&
+        request.auth.uid == uid && sharesVideoProgress(uid) && validVideoProgress(uid);
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
+    match /groups/{code}/messages/{messageId} {
+      allow read: if inGroup(code) &&
+        (resource.data.type == 'group' ||
+         resource.data.fromUid == request.auth.uid ||
+         request.auth.uid in resource.data.toUids);
+      allow create: if inGroup(code) &&
+        request.resource.data.type == 'group' &&
+        authoredByUser(request.resource.data);
+      allow update: if inGroup(code) &&
+        ((resource.data.type == 'group' &&
+          (authoredByUser(resource.data) ||
+           (validReadReceiptUpdate() &&
+            (!resource.data.keys().hasAny(['toUids']) ||
+             request.auth.uid in resource.data.toUids)))) ||
+         (resource.data.type == 'dm' &&
+          request.auth.uid in resource.data.toUids &&
+          validReadReceiptUpdate()));
+      allow delete: if inGroup(code) &&
+        ((resource.data.type == 'group' && authoredByUser(resource.data)) ||
+         (resource.data.type == 'dm' && authoredByUser(resource.data)));
+    }
+
+    match /groups/{code}/privateMessages/{messageId} {
+      allow read: if inGroup(code) &&
+        request.auth.uid in resource.data.participants;
+      allow create: if validPrivateMessage(code);
+      allow update: if inGroup(code) &&
+        request.auth.uid in resource.data.participants &&
+        request.auth.uid in resource.data.toUids &&
+        validReadReceiptUpdate();
+      allow delete: if inGroup(code) &&
+        resource.data.fromUid == request.auth.uid;
+    }
+  }
+}

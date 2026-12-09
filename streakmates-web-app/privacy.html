@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Privacy policy for Streakmates, including how account, study, notification, AI, and Google Calendar data is used.">
+  <meta name="theme-color" content="#090b14">
+  <title>Streakmates Privacy Policy</title>
+  <style>
+    :root{color-scheme:dark;font-family:Inter,Segoe UI,system-ui,sans-serif;background:#090b14;color:#f4f6ff}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 15% 0%,#1c3150 0,transparent 42%),#090b14}
+    main{width:min(820px,calc(100% - 32px));margin:0 auto;padding:48px 0 72px}
+    article{padding:clamp(22px,5vw,44px);border:1px solid #ffffff24;border-radius:24px;background:#ffffff0b;box-shadow:0 24px 80px #0006}
+    h1{font-size:clamp(32px,7vw,48px);letter-spacing:-.04em;margin:0 0 6px}
+    h2{margin:30px 0 8px;font-size:20px}
+    p,li{color:#c6ccda;line-height:1.75}
+    a{color:#9acbff}
+    .updated{color:#929aab;font-size:14px}
+    code{overflow-wrap:anywhere}
+  </style>
+</head>
+<body>
+  <main>
+    <article>
+      <p><a href="/about.html">Back to Streakmates</a></p>
+      <h1>Privacy Policy</h1>
+      <p class="updated">Last updated: December 8, 2026</p>
+      <p>This policy explains how Streakmates collects, uses, stores, and shares information when you use the app. Google Calendar access is optional and is only enabled when you choose to connect your account.</p>
+
+      <h2>Information Streakmates handles</h2>
+      <ul>
+        <li><strong>Account and profile information:</strong> account email and information you provide, such as your display name and learning or coding profile handles.</li>
+        <li><strong>Study and group information:</strong> goals, progress, plans, schedules, resource links, group membership, group messages, direct messages or plan bundles you send to selected recipients, and best-effort progress from YouTube lessons watched in the embedded player.</li>
+        <li><strong>YouTube lesson playback:</strong> when you play an assigned video inside Streakmates, the app records distinct sections watched and calculates a percentage. Progress is private by default. If you enable “Share YouTube progress with group” in Preferences, group members can see your percentage and whether you reached 80%. Playback tracking is an app-side estimate and does not access your YouTube watch history.</li>
+        <li><strong>Reminders:</strong> reminder preferences and push-notification tokens needed to deliver notifications you enable.</li>
+        <li><strong>AI features:</strong> prompts, questions, and files you choose to submit to the study assistant or planner are sent to Google's AI services to generate a response or plan.</li>
+        <li><strong>Public coding statistics:</strong> if you request profile statistics, the public profile handle you provide is used to retrieve information from the corresponding coding platform.</li>
+        <li><strong>Connected Google Calendar:</strong> if you connect it, Streakmates reads the list of calendars available to your Google account and event information from calendars you can access, so it can display events such as birthdays and synchronize the Streakmates goals and plans you link. This includes calendar names, event titles and dates and, when available, event times, locations, and descriptions.</li>
+      </ul>
+
+      <h2>How Google Calendar data is used</h2>
+      <p>Streakmates requests permission to read your calendar list (<code>https://www.googleapis.com/auth/calendar.calendarlist.readonly</code>) and to access calendar events (<code>https://www.googleapis.com/auth/calendar.events</code>). It displays events from calendars available to your Google account when you sync, including birthdays where Google makes them available. It uses your primary calendar to create or update all-day events for linked Streakmates goals and study-plan items. Linked title and date changes can synchronize in either direction. Google-only events are displayed in Streakmates but are not copied into Firebase or turned into Streakmates goals.</p>
+      <p>Streakmates uses Google Calendar data only to provide the calendar display and synchronization features you request. We do not sell Google user data, use it for advertising, or use it to train generalized AI models. Data is not shared with third parties except the service providers needed to operate the features you use and as described below.</p>
+
+      <h2>Storage and service providers</h2>
+      <ul>
+        <li><strong>Firebase/Google Cloud:</strong> stores Streakmates account, study, group, and app data. For Calendar integration, Firebase stores small link records and connection status; it does not store your Google password or refresh token.</li>
+        <li><strong>Cloudflare Workers KV:</strong> stores the Google refresh token required for background synchronization. Streakmates encrypts this token before storage. Short-lived Google access tokens are held in memory while needed.</li>
+        <li><strong>Google:</strong> processes Google sign-in, Calendar API requests, AI requests you submit through the app, and YouTube player/feed requests for lessons you choose.</li>
+        <li><strong>Cloudflare:</strong> runs the Worker that performs background Calendar synchronization, notification delivery, and retrieval of public YouTube playlist lesson titles and IDs.</li>
+      </ul>
+      <p>Streakmates does not receive or store your Google password. Google handles sign-in and asks you to grant permission directly.</p>
+
+      <h2>Sharing and visibility</h2>
+      <p>Group messages and group goals are visible to members of that group. Direct messages and plan bundles are stored separately from group messages and are readable only by the sender and explicitly included recipients; other group members cannot read them through Streakmates. Streakmates does not give group members access to your Google account or calendar. Google Calendar events and their link records are associated with your account and are not displayed to group members. A goal or plan already shared with group members in Streakmates remains visible as a group item even if you link it to an event in your own Google Calendar. Service providers process information only as needed to provide their services to Streakmates.</p>
+      <p>Embedded YouTube playback is provided by YouTube and may send data to Google when the player loads. Opening a lesson directly on YouTube does not count toward tracked progress. Shared playback percentages are visible to members who can access that goal in its Streakmates group.</p>
+
+      <h2>Retention and your choices</h2>
+      <p>Your Streakmates information is retained while your account is active and as needed to operate the app. You can disconnect Google Calendar in the Calendar section of Streakmates. Disconnecting revokes the app's Google authorization and removes the encrypted refresh token from Cloudflare KV. Existing mirrored events remain in your Google Calendar; Calendar link metadata may remain in Streakmates until the related item or account data is removed.</p>
+      <p>You can also revoke Streakmates' access in your Google Account security settings. To request deletion of your Streakmates account data or ask a privacy question, contact us using the email below. We may need to verify your request before acting on it.</p>
+
+      <h2>Security</h2>
+      <p>Streakmates uses Firebase Authentication for account sign-in and encrypts Google refresh tokens before storing them. No internet transmission or storage method is completely secure, but we take reasonable measures to protect information handled by the app.</p>
+
+      <h2>Changes to this policy</h2>
+      <p>We may update this policy as Streakmates changes. The current version will be published on this page with its latest update date.</p>
+
+      <h2>Contact</h2>
+      <p>For privacy questions or account/data requests, email <a href="mailto:sanchitgrover17@gmail.com">sanchitgrover17@gmail.com</a>.</p>
+    </article>
+  </main>
+</body>
+</html>
