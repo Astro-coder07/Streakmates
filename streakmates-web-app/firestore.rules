@@ -44,6 +44,11 @@ service cloud.firestore {
         after.get(request.auth.uid, null) == request.time;
     }
 
+    function validReactionUpdate() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions']) &&
+        request.resource.data.get('reactions', {}) is map;
+    }
+
     function validPrivateMessage(code) {
       let message = request.resource.data;
       let recipients = message.get('toUids', []);
@@ -95,7 +100,6 @@ service cloud.firestore {
       match /videoProgress/{progressId} {
         allow read, write: if signedIn() && request.auth.uid == uid;
       }
-
     }
 
     match /groups/{code} {
@@ -132,12 +136,13 @@ service cloud.firestore {
       allow update: if inGroup(code) &&
         ((resource.data.type == 'group' &&
           (authoredByUser(resource.data) ||
+           validReactionUpdate() ||
            (validReadReceiptUpdate() &&
             (!resource.data.keys().hasAny(['toUids']) ||
              request.auth.uid in resource.data.toUids)))) ||
          (resource.data.type == 'dm' &&
-          request.auth.uid in resource.data.toUids &&
-          validReadReceiptUpdate()));
+          (request.auth.uid in resource.data.toUids || resource.data.fromUid == request.auth.uid) &&
+          (validReactionUpdate() || validReadReceiptUpdate())));
       allow delete: if inGroup(code) &&
         ((resource.data.type == 'group' && authoredByUser(resource.data)) ||
          (resource.data.type == 'dm' && authoredByUser(resource.data)));
@@ -149,10 +154,27 @@ service cloud.firestore {
       allow create: if validPrivateMessage(code);
       allow update: if inGroup(code) &&
         request.auth.uid in resource.data.participants &&
-        request.auth.uid in resource.data.toUids &&
-        validReadReceiptUpdate();
+        (validReactionUpdate() ||
+         (request.auth.uid in resource.data.toUids && validReadReceiptUpdate()));
       allow delete: if inGroup(code) &&
         resource.data.fromUid == request.auth.uid;
+    }
+
+    match /groups/{code}/calls/{callId} {
+      allow read, create, update: if inGroup(code);
+      allow delete: if inGroup(code) &&
+        resource.data.get('callerUid', '') == request.auth.uid;
+    }
+
+    match /sharedGoals/{shareId} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn() &&
+        request.resource.data.ownerUid == request.auth.uid &&
+        request.resource.data.title is string &&
+        request.resource.data.title.size() > 0 &&
+        request.resource.data.title.size() <= 120;
+      allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
     }
   }
 }
